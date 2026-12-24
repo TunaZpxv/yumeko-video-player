@@ -6,6 +6,7 @@ import { ControlBar } from './components/controls/ControlBar';
 import { AudioSubtitlePopover } from './components/menus/AudioSubtitlePopover';
 import {
   PlaylistDrawer,
+  QualityPopover,
   ShortcutsModal,
   SpeedPopover,
   UrlModal,
@@ -14,6 +15,7 @@ import {
   StatsForNerdsOverlay,
   VideoEqPopover,
 } from './components/menus/VideoEqAndStats';
+import { PLAYER_CONFIG } from './config/playerConfig';
 import { PlayerOverlays } from './components/overlays/PlayerOverlays';
 import { CinemaHub } from './components/stage/CinemaHub';
 import { MiniPlayerChrome } from './components/stage/MiniPlayerChrome';
@@ -110,6 +112,8 @@ export function App() {
         onTracksChanged: (tr) => usePlayerStore.getState().setTracks(tr),
         onChaptersChanged: (ch) => usePlayerStore.getState().setChapters(ch),
         onPlaylistChanged: (pl) => usePlayerStore.getState().setPlaylist(pl),
+        onQualitiesChanged: (q, sel, eff) =>
+          usePlayerStore.getState().setQualities(q, sel, eff),
         onSpriteSheetChanged: (sheet) =>
           usePlayerStore.getState().setSpriteSheet(sheet ?? null),
         onMediaOpened: ({ title, path, resumeFromSec }) => {
@@ -427,6 +431,22 @@ export function App() {
     }
   };
 
+  const handleUploadExternalAudio = async (file?: File) => {
+    if (file && engineRef.current?.addExternalAudioFile) {
+      await engineRef.current.addExternalAudioFile(file);
+      return;
+    }
+    if (isTauriRuntime()) {
+      const selected = await openNativeDialog({
+        multiple: false,
+        filters: [{ name: 'Ses / Dublaj', extensions: ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'flac'] }],
+      });
+      if (typeof selected === 'string') {
+        await engineRef.current?.addExternalAudioPath?.(selected);
+      }
+    }
+  };
+
   const miniDimsClass =
     miniPlayerSize === 'sm'
       ? 'w-[280px] h-[158px] sm:w-[320px] sm:h-[180px]'
@@ -531,7 +551,9 @@ export function App() {
 
         {hasMedia && !isMini && (
           <>
-            <StatsForNerdsOverlay videoRef={videoRef} />
+            {PLAYER_CONFIG.enableStatsForNerds && (
+              <StatsForNerdsOverlay videoRef={videoRef} />
+            )}
 
             <PlayerOverlays
               onSeek={handleSeek}
@@ -585,11 +607,18 @@ export function App() {
                 void engineRef.current?.setSubtitleDelay(0);
                 usePlayerStore.getState().applyTelemetry({ subDelaySec: 0 });
               }}
+              onUploadExternalAudio={(f) => void handleUploadExternalAudio(f)}
               onUploadExternalSubtitle={(f) => void handleUploadExternalSubtitle(f)}
               onToggleNightMode={handleToggleNightMode}
             />
 
-            <VideoEqPopover />
+            {PLAYER_CONFIG.enableVideoEq && <VideoEqPopover />}
+
+            <QualityPopover
+              onSelectQuality={(id) => {
+                void engineRef.current?.setQuality?.(id);
+              }}
+            />
 
             <SpeedPopover
               onSelectSpeed={(s) => {

@@ -9,9 +9,11 @@ import {
   PictureInPicture2,
   Play,
   SlidersHorizontal,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { PLAYER_CONFIG } from '../../config/playerConfig';
 import { usePlayerStore } from '../../stores/playerStore';
 import { formatRemaining, formatTimestamp } from '../../utils/time';
 import { Timeline } from './Timeline';
@@ -89,8 +91,9 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   const setActivePopover = usePlayerStore((s) => s.setActivePopover);
 
   const isFullscreen = viewMode === 'fullscreen';
+  const effectiveQualityLabel = usePlayerStore((s) => s.effectiveQualityLabel);
 
-  const togglePopover = (target: 'audio-sub' | 'speed' | 'playlist' | 'video-eq') => {
+  const togglePopover = (target: 'audio-sub' | 'speed' | 'playlist' | 'video-eq' | 'quality') => {
     setActivePopover(activePopover === target ? 'none' : target);
   };
 
@@ -215,18 +218,36 @@ export const ControlBar: React.FC<ControlBarProps> = ({
 
         {/* Right Cluster */}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-          {/* Video EQ & Stats */}
-          <button
-            type="button"
-            onClick={() => togglePopover('video-eq')}
-            aria-label="Görüntü ve İstatistikler"
-            title="Video EQ & Stats"
-            className={`hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex ${
-              activePopover === 'video-eq' ? 'bg-white/18 text-white' : 'text-white/90'
-            }`}
-          >
-            <SlidersHorizontal className="h-[17px] w-[17px]" />
-          </button>
+          {/* Quality Selector (Auto / 1080p / 720p...) */}
+          {PLAYER_CONFIG.enableQualitySelector && (
+            <button
+              type="button"
+              onClick={() => togglePopover('quality')}
+              aria-label="Video Kalitesi"
+              title="Kalite Seçimi"
+              className={`flex h-10 items-center gap-1 rounded-full px-2 text-xs font-semibold transition hover:bg-white/15 ${
+                activePopover === 'quality' ? 'bg-white/18 text-white' : 'text-white/90'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#FF2633]" />
+              <span className="max-w-[96px] truncate">{effectiveQualityLabel}</span>
+            </button>
+          )}
+
+          {/* Optional Video EQ & Stats Trigger (off by default via PLAYER_CONFIG) */}
+          {PLAYER_CONFIG.enableVideoEq && (
+            <button
+              type="button"
+              onClick={() => togglePopover('video-eq')}
+              aria-label="Görüntü ve İstatistikler"
+              title="Video EQ & Stats"
+              className={`hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex ${
+                activePopover === 'video-eq' ? 'bg-white/18 text-white' : 'text-white/90'
+              }`}
+            >
+              <SlidersHorizontal className="h-[17px] w-[17px]" />
+            </button>
+          )}
 
           {/* Speed Selector */}
           <button

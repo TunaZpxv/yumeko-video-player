@@ -7,7 +7,6 @@ import {
   Minimize2,
   Moon,
   Play,
-  SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
@@ -243,17 +242,7 @@ export const CinemaHub: React.FC<CinemaHubProps> = ({
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setActivePopover('video-eq')}
-              className="flex flex-col items-start gap-1 rounded-xl bg-white/6 p-2.5 text-left transition hover:bg-white/12"
-            >
-              <SlidersHorizontal className="h-4 w-4 text-amber-300" />
-              <span className="text-[11px] font-semibold text-white">Görüntü EQ</span>
-              <span className="text-[10px] text-white/55">Canlı FPS</span>
-            </button>
-
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="flex flex-col items-start gap-1 rounded-xl bg-white/6 p-2.5">
               <Moon className="h-4 w-4 text-indigo-300" />
               <span className="text-[11px] font-semibold text-white">Gece DSP</span>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Activity, ArrowLeft, ChevronDown, Keyboard } from 'lucide-react';
+import { PLAYER_CONFIG } from '../../config/playerConfig';
 import { usePlayerStore } from '../../stores/playerStore';
 
 interface TitleBarProps {
@@ -110,7 +111,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
       {/* Right Actions */}
       <div className="flex items-center gap-1.5 sm:gap-2">
-        {hasMedia && showBrandHeader && (
+        {PLAYER_CONFIG.enableStatsForNerds && hasMedia && showBrandHeader && (
           <button
             type="button"
             onClick={toggleStatsForNerds}
@@ -126,16 +127,18 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => setActivePopover('shortcuts')}
-          aria-label="Klavye Kısayolları"
-          title="Klavye Kısayolları (?)"
-          className="flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-medium text-white/85 transition hover:bg-white/20 hover:text-white"
-        >
-          <Keyboard className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Kısayollar</span>
-        </button>
+        {PLAYER_CONFIG.enableShortcutsButton && (
+          <button
+            type="button"
+            onClick={() => setActivePopover('shortcuts')}
+            aria-label="Klavye Kısayolları"
+            title="Klavye Kısayolları (?)"
+            className="flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-medium text-white/85 transition hover:bg-white/20 hover:text-white"
+          >
+            <Keyboard className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Kısayollar</span>
+          </button>
+        )}
       </div>
     </header>
   );

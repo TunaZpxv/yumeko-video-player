@@ -65,6 +65,12 @@ export interface SpriteSheetConfig {
   intervalSec: number;
 }
 
+export interface QualityOption {
+  id: string; // 'auto' | '2160p' | '1080p' | '720p' | '480p' | '360p'
+  label: string;
+  height: number | null;
+}
+
 export interface SubtitleCue {
   startSec: number;
   endSec: number;
@@ -94,6 +100,11 @@ export interface PlayerCallbacks {
   onTracksChanged: (tracks: MediaTrack[]) => void;
   onChaptersChanged: (chapters: ChapterItem[]) => void;
   onPlaylistChanged: (items: PlaylistItem[]) => void;
+  onQualitiesChanged?: (
+    qualities: QualityOption[],
+    selectedId: string,
+    effectiveLabel: string,
+  ) => void;
   onSpriteSheetChanged?: (sheet: SpriteSheetConfig | null) => void;
   onMediaOpened: (info: {
     title: string;
@@ -123,6 +134,9 @@ export interface PlayerEngine {
   toggleMute(): Promise<void>;
   setSpeed(speed: number): Promise<void>;
   setAudioTrack(aid: number): Promise<void>;
+  addExternalAudioFile?(file: File): Promise<void>;
+  addExternalAudioPath?(path: string): Promise<void>;
+  setQuality?(qualityId: string): Promise<void>;
   setSubtitleTrack(sid: number | null): Promise<void>;
   setSecondarySubtitleTrack(sid: number | null): Promise<void>;
   addExternalSubtitleFile?(file: File): Promise<void>;

@@ -52,6 +52,61 @@ export const SpeedPopover: React.FC<{ onSelectSpeed: (s: number) => void }> = ({
   );
 };
 
+export const QualityPopover: React.FC<{ onSelectQuality: (id: string) => void }> = ({
+  onSelectQuality,
+}) => {
+  const activePopover = usePlayerStore((s) => s.activePopover);
+  const setActivePopover = usePlayerStore((s) => s.setActivePopover);
+  const qualities = usePlayerStore((s) => s.qualities);
+  const selectedQualityId = usePlayerStore((s) => s.selectedQualityId);
+  const effectiveQualityLabel = usePlayerStore((s) => s.effectiveQualityLabel);
+
+  if (activePopover !== 'quality') return null;
+
+  return (
+    <>
+      <div className="fixed inset-0 z-30" onClick={() => setActivePopover('none')} />
+      <div
+        role="dialog"
+        aria-label="Video Kalitesi"
+        className="yumeko-glass fixed inset-x-4 bottom-20 z-40 rounded-2xl p-3 animate-sheet-up sm:inset-x-auto sm:right-36 sm:bottom-24 sm:w-56 sm:animate-pop-in"
+      >
+        <div className="mb-2 flex items-center justify-between px-2">
+          <span className="text-[11px] font-semibold tracking-wider text-white/55 uppercase">
+            Kalite
+          </span>
+          <span className="text-[10px] font-medium text-[#FF2633]">
+            {effectiveQualityLabel}
+          </span>
+        </div>
+        <div className="space-y-1">
+          {qualities.map((q) => {
+            const active = selectedQualityId === q.id;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => {
+                  onSelectQuality(q.id);
+                  setActivePopover('none');
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-white/16 text-white'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span>{q.label}</span>
+                {active && <Check className="h-3.5 w-3.5 text-[#FF2633]" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+};
+
 export const PlaylistDrawer: React.FC<{ onSelectItem: (path: string) => void }> = ({
   onSelectItem,
 }) => {

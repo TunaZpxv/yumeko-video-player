@@ -17,6 +17,7 @@ interface AudioSubtitlePopoverProps {
   onSelectSecondarySubtitle: (sid: number | null) => void;
   onSubDelayDelta: (deltaSec: number) => void;
   onResetSubDelay: () => void;
+  onUploadExternalAudio: (file?: File) => void;
   onUploadExternalSubtitle: (file?: File) => void;
   onToggleNightMode: () => void;
 }
@@ -27,6 +28,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
   onSelectSecondarySubtitle,
   onSubDelayDelta,
   onResetSubDelay,
+  onUploadExternalAudio,
   onUploadExternalSubtitle,
   onToggleNightMode,
 }) => {
@@ -42,6 +44,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
   const [mobileTab, setMobileTab] = useState<'audio' | 'sub'>('sub');
   const [dualMode, setDualMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
 
   if (activePopover !== 'audio-sub') return null;
 
@@ -57,7 +60,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
         onClick={() => setActivePopover('none')}
       />
 
-      {/* Hidden file input for Web external subtitle upload */}
+      {/* Hidden file inputs for Web/Android external subtitle & audio dub upload */}
       <input
         ref={fileInputRef}
         type="file"
@@ -66,6 +69,17 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onUploadExternalSubtitle(f);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={audioInputRef}
+        type="file"
+        accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onUploadExternalAudio(f);
           e.target.value = '';
         }}
       />
@@ -160,8 +174,23 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
               )}
             </div>
 
-            {/* Night Mode Card */}
+            {/* External Dub + Night Mode Cards */}
             <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  if (audioInputRef.current && !('__TAURI_INTERNALS__' in window)) {
+                    audioInputRef.current.click();
+                  } else {
+                    onUploadExternalAudio(undefined);
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-white/16"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Harici Dublaj / Ses Ekle (.mp3 / .m4a)</span>
+              </button>
+
               <button
                 type="button"
                 onClick={onToggleNightMode}

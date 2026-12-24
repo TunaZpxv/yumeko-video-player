@@ -8,6 +8,7 @@ import type {
   PlayerCallbacks,
   PlayerEngine,
   PlaylistItem,
+  QualityOption,
   WatchHistoryEntry,
 } from './types';
 
@@ -203,6 +204,26 @@ export class TauriMpvEngine implements PlayerEngine {
 
   async setAudioTrack(aid: number): Promise<void> {
     await invoke('mpv_set_audio_track', { aid });
+  }
+
+  async addExternalAudioPath(path: string): Promise<void> {
+    await invoke('mpv_add_external_audio', { path });
+    this.callbacks.onToast?.('Harici dublaj eklendi');
+  }
+
+  async setQuality(qualityId: string): Promise<void> {
+    const qualities: QualityOption[] = [
+      { id: 'auto', label: 'Otomatik', height: null },
+      { id: '2160p', label: '2160p 4K', height: 2160 },
+      { id: '1080p', label: '1080p', height: 1080 },
+      { id: '720p', label: '720p', height: 720 },
+      { id: '480p', label: '480p', height: 480 },
+    ];
+    this.callbacks.onQualitiesChanged?.(
+      qualities,
+      qualityId,
+      qualityId === 'auto' ? 'Otomatik (Native)' : qualityId,
+    );
   }
 
   async setSubtitleTrack(sid: number | null): Promise<void> {

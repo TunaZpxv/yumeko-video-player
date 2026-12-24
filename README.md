@@ -33,8 +33,9 @@ Built with **Tauri v2 • Rust • `libmpv` • React 19 • Tailwind CSS v4**
   - **Fullscreen (`F` key / double-click / button):** Expands smoothly to `100vw × 100dvh`; pressing `F` or `Escape` returns cleanly to Inline Small Screen.
   - **Swipe-Down to Mini-Player / PiP (`mini`):** Dragging/swiping down on the inline stage (or pressing `I`) collapses playback into a floating Mini-Player (and triggers native Android OS Picture-in-Picture when embedded in `YumekoVP`).
 - **Zero-Rerender Timeline & 0ms Sprite Scrubbing:** `requestAnimationFrame` + CSS `scaleX` progress bar (0 React re-renders during playback), cumulative `±10s` seeking without snap-back, buffered range track, chapter notches, and instant tiled sprite previews.
-- **Embedded Audio & Dual Subtitle Engine:** Two-column glassmorphic **Audio & Subtitles** menu (tabbed Bottom Sheet on `< 768px` mobile), zero-latency `aid`/`sid` switching, **Dual Subtitles**, `±50ms` live sync, and automatic **`Windows-1254` → `UTF-8`** Turkish charset recovery.
-- **Night Mode DSP & Video EQ:** Dynamic range compression + `1.8 kHz` vocal clarity peaking filter (`lavfi=dynaudnorm` / Web Audio `DynamicsCompressorNode`), live Brightness/Contrast/Saturation/Aspect EQ, and real-time **Stats for Nerds** (`requestVideoFrameCallback` FPS & buffer telemetry).
+- **Quality Selector (`Auto` + Resolution Tiers):** Automatic bandwidth/resolution selection (`Auto`) plus manual `2160p / 1080p / 720p / 480p / 360p` selection across Desktop, Web, and Android.
+- **Embedded & External Dubs + Dual Subtitles:** Two-column glassmorphic **Audio & Subtitles** menu (tabbed Bottom Sheet on `< 768px` mobile), zero-latency `aid`/`sid` switching, **External Dub / Audio Track** import (`.mp3 / .m4a / .aac / .wav`), **Dual Subtitles**, `±50ms` live sync, and automatic **`Windows-1254` → `UTF-8`** Turkish charset recovery.
+- **Minimal-by-Default Configuration (`src/config/playerConfig.ts`):** Clean, distraction-free player HUD out of the box; optional telemetry overlays (`Stats for Nerds`, `Video EQ`, header shortcuts) are disabled by default and toggleable via config.
 - **XXH3-64 Smart Resume:** Identifies files by partial head/mid/tail `XXH3-64` fingerprint so progress and track selections persist even if files are moved or renamed.
 
 ---

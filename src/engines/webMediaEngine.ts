@@ -9,6 +9,7 @@ import type {
   PlayerCallbacks,
   PlayerEngine,
   PlaylistItem,
+  QualityOption,
   SubtitleCue,
   VideoFilterConfig,
   WatchHistoryEntry,
@@ -18,6 +19,16 @@ const HISTORY_KEY = 'yumeko.v2.watchHistory';
 const CHUNK_SIZE = 64 * 1024;
 const MEDIA_EXTS = new Set(['mp4', 'mkv', 'avi', 'mov', 'webm', 'm4v']);
 const SUB_EXTS = new Set(['srt', 'vtt', 'ass', 'ssa']);
+
+interface WebAudioTrack {
+  id: number;
+  langCode: string | null;
+  langLabel: string;
+  title: string;
+  codecBadge: string;
+  isExternal: boolean;
+  objectUrl?: string;
+}
 
 interface WebSubtitleTrack {
   id: number;
@@ -105,6 +116,17 @@ export class WebMediaEngine implements PlayerEngine {
   private nightMode = false;
   private volume = 100;
 
+  // External Audio / Dub Tracks
+  private audioTracks: WebAudioTrack[] = [];
+  private nextAudioId = 2;
+  private activeAid = 1;
+  private externalAudioEl: HTMLAudioElement | null = null;
+
+  // Quality Selection
+  private qualities: QualityOption[] = [{ id: 'auto', label: 'Otomatik', height: null }];
+  private selectedQualityId = 'auto';
+  private sourceHeight = 0;
+
   // Subtitles
   private subTracks: WebSubtitleTrack[] = [];
   private nextSubId = 1;
@@ -150,6 +172,7 @@ export class WebMediaEngine implements PlayerEngine {
       }
       const pos = this.video.currentTime || 0;
       const dur = Number.isFinite(this.video.duration) ? this.video.duration : 0;
+      this.syncExternalAudioDrift(pos);
       this.callbacks.onTelemetry({
         positionSec: pos,
         durationSec: dur,
@@ -162,6 +185,8 @@ export class WebMediaEngine implements PlayerEngine {
     const onLoadedMetadata = () => {
       if (!this.video) return;
       const dur = Number.isFinite(this.video.duration) ? this.video.duration : 0;
+      this.sourceHeight = this.video.videoHeight || 0;
+      this.rebuildQualities();
       this.callbacks.onTelemetry({
         durationSec: dur,
         videoWidth: this.video.videoWidth,
@@ -212,11 +237,16 @@ export class WebMediaEngine implements PlayerEngine {
       if (this.audioCtx?.state === 'suspended') {
         void this.audioCtx.resume();
       }
+      if (this.activeAid > 1 && this.externalAudioEl) {
+        this.externalAudioEl.currentTime = this.video?.currentTime || 0;
+        void this.externalAudioEl.play().catch(() => {});
+      }
     };
 
     const onPause = () => {
       this.callbacks.onTelemetry({ paused: true });
       this.releaseWakeLock();
+      this.externalAudioEl?.pause();
       this.persistProgressNow();
     };
 
@@ -234,6 +264,9 @@ export class WebMediaEngine implements PlayerEngine {
 
     const onRateChange = () => {
       if (!this.video) return;
+      if (this.externalAudioEl) {
+        this.externalAudioEl.playbackRate = this.video.playbackRate;
+      }
       this.callbacks.onTelemetry({ speed: this.video.playbackRate });
     };
 
@@ -525,6 +558,16 @@ export class WebMediaEngine implements PlayerEngine {
     this.activeSid = null;
     this.secondarySid = null;
     this.subDelaySec = 0;
+    this.audioTracks = [];
+    this.nextAudioId = 2;
+    this.activeAid = 1;
+    this.externalAudioEl?.pause();
+    if (this.externalAudioEl) {
+      this.externalAudioEl.src = '';
+    }
+    this.selectedQualityId = 'auto';
+    this.sourceHeight = 0;
+    this.rebuildQualities();
     this.chapters = chapters;
     this.thumbCache.clear();
     this.resetThumbVideo(url);
@@ -566,19 +609,33 @@ export class WebMediaEngine implements PlayerEngine {
   }
 
   private emitTracks(): void {
-    const audioTrack: MediaTrack = {
+    const defaultAudio: MediaTrack = {
       id: 1,
       trackType: 'audio',
       langCode: 'und',
       langLabel: 'Ana Ses Kanalı',
-      title: 'Stereo / Web Audio DSP',
+      title: 'Original / Default',
       codecBadge: 'AAC 2.0',
       channels: '2.0',
       isDefault: true,
       isForced: false,
       isExternal: false,
-      isSelected: true,
+      isSelected: this.activeAid === 1,
     };
+
+    const extraAudios: MediaTrack[] = this.audioTracks.map((a) => ({
+      id: a.id,
+      trackType: 'audio',
+      langCode: a.langCode,
+      langLabel: a.langLabel,
+      title: a.title,
+      codecBadge: a.codecBadge,
+      channels: '2.0',
+      isDefault: false,
+      isForced: false,
+      isExternal: a.isExternal,
+      isSelected: a.id === this.activeAid,
+    }));
 
     const subs: MediaTrack[] = this.subTracks.map((s) => ({
       id: s.id,
@@ -594,13 +651,51 @@ export class WebMediaEngine implements PlayerEngine {
       isSelected: s.id === this.activeSid,
     }));
 
-    this.callbacks.onTracksChanged([audioTrack, ...subs]);
+    this.callbacks.onTracksChanged([defaultAudio, ...extraAudios, ...subs]);
     this.callbacks.onTelemetry({
-      aid: 1,
+      aid: this.activeAid,
       sid: this.activeSid,
       secondarySid: this.secondarySid,
       subDelaySec: this.subDelaySec,
     });
+  }
+
+  private rebuildQualities(): void {
+    const maxH = this.sourceHeight > 0 ? this.sourceHeight : 1080;
+    const tiers: QualityOption[] = [{ id: 'auto', label: 'Otomatik', height: null }];
+    for (const h of [2160, 1080, 720, 480, 360]) {
+      if (h <= maxH) {
+        tiers.push({
+          id: `${h}p`,
+          label: h === 2160 ? '2160p 4K' : `${h}p`,
+          height: h,
+        });
+      }
+    }
+    this.qualities = tiers;
+    this.emitQualities();
+  }
+
+  private emitQualities(): void {
+    const conn = (navigator as unknown as { connection?: { downlink?: number } }).connection;
+    const downlink = conn?.downlink ?? 25;
+    let autoTarget = this.sourceHeight > 0 ? `${this.sourceHeight}p` : '1080p';
+    if (this.sourceHeight >= 1080 && downlink < 4) autoTarget = '720p';
+    if (this.sourceHeight >= 720 && downlink < 1.5) autoTarget = '480p';
+
+    const effective =
+      this.selectedQualityId === 'auto'
+        ? `Otomatik (${autoTarget})`
+        : this.qualities.find((q) => q.id === this.selectedQualityId)?.label || this.selectedQualityId;
+
+    this.callbacks.onQualitiesChanged?.(this.qualities, this.selectedQualityId, effective);
+  }
+
+  private syncExternalAudioDrift(videoPos: number): void {
+    if (this.activeAid <= 1 || !this.externalAudioEl) return;
+    if (Math.abs(this.externalAudioEl.currentTime - videoPos) > 0.16) {
+      this.externalAudioEl.currentTime = videoPos;
+    }
   }
 
   private emitActiveSubtitles(posSec: number): void {
@@ -639,6 +734,9 @@ export class WebMediaEngine implements PlayerEngine {
     this.targetSeekSec = clamped;
     this.lastSeekTs = performance.now();
     this.video.currentTime = clamped;
+    if (this.activeAid > 1 && this.externalAudioEl) {
+      this.externalAudioEl.currentTime = clamped;
+    }
     this.callbacks.onTelemetry({ positionSec: clamped });
     this.emitActiveSubtitles(clamped);
   }
@@ -660,9 +758,12 @@ export class WebMediaEngine implements PlayerEngine {
     this.volume = Math.max(0, Math.min(150, volume));
     if (this.video) {
       this.video.volume = Math.min(1, this.volume / 100);
-      if (this.volume > 0 && this.video.muted) {
+      if (this.volume > 0 && this.video.muted && this.activeAid === 1) {
         this.video.muted = false;
       }
+    }
+    if (this.externalAudioEl) {
+      this.externalAudioEl.volume = Math.min(1, this.volume / 100);
     }
     if (this.gainNode) {
       this.gainNode.gain.value = this.volume / 100;
@@ -672,19 +773,77 @@ export class WebMediaEngine implements PlayerEngine {
 
   async toggleMute(): Promise<void> {
     if (!this.video) return;
-    this.video.muted = !this.video.muted;
-    this.callbacks.onTelemetry({ muted: this.video.muted });
+    const nextMuted = !this.video.muted;
+    this.video.muted = this.activeAid > 1 ? true : nextMuted;
+    if (this.externalAudioEl) {
+      this.externalAudioEl.muted = nextMuted;
+    }
+    this.callbacks.onTelemetry({ muted: nextMuted });
   }
 
   async setSpeed(speed: number): Promise<void> {
     if (!this.video) return;
     const clamped = Math.max(0.25, Math.min(4.0, speed));
     this.video.playbackRate = clamped;
+    if (this.externalAudioEl) {
+      this.externalAudioEl.playbackRate = clamped;
+    }
     this.callbacks.onTelemetry({ speed: clamped });
   }
 
   async setAudioTrack(aid: number): Promise<void> {
-    this.callbacks.onTelemetry({ aid });
+    this.activeAid = aid;
+    if (aid === 1) {
+      this.externalAudioEl?.pause();
+      if (this.video) this.video.muted = false;
+    } else {
+      const track = this.audioTracks.find((a) => a.id === aid);
+      if (track?.objectUrl) {
+        if (!this.externalAudioEl) {
+          this.externalAudioEl = new Audio();
+        }
+        if (this.externalAudioEl.src !== track.objectUrl) {
+          this.externalAudioEl.src = track.objectUrl;
+        }
+        this.externalAudioEl.playbackRate = this.video?.playbackRate ?? 1.0;
+        this.externalAudioEl.volume = Math.min(1, this.volume / 100);
+        this.externalAudioEl.currentTime = this.video?.currentTime ?? 0;
+        if (this.video) this.video.muted = true;
+        if (this.video && !this.video.paused) {
+          void this.externalAudioEl.play().catch(() => {});
+        }
+      }
+    }
+    this.emitTracks();
+  }
+
+  async addExternalAudioFile(file: File): Promise<void> {
+    const url = URL.createObjectURL(file);
+    this.objectUrls.push(url);
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'AUDIO';
+    const id = this.nextAudioId++;
+
+    this.audioTracks.push({
+      id,
+      langCode: null,
+      langLabel: 'Harici Dublaj',
+      title: file.name,
+      codecBadge: ext,
+      isExternal: true,
+      objectUrl: url,
+    });
+    await this.setAudioTrack(id);
+    this.callbacks.onToast?.(`Dublaj eklendi: ${file.name}`);
+  }
+
+  async setQuality(qualityId: string): Promise<void> {
+    this.selectedQualityId = qualityId;
+    this.emitQualities();
+    const label =
+      qualityId === 'auto'
+        ? 'Kalite: Otomatik'
+        : `Kalite: ${qualityId}`;
+    this.callbacks.onToast?.(label);
   }
 
   async setSubtitleTrack(sid: number | null): Promise<void> {

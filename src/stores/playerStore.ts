@@ -3,6 +3,7 @@ import type {
   ChapterItem,
   MediaTrack,
   PlaylistItem,
+  QualityOption,
   RuntimeKind,
   SpriteSheetConfig,
   VideoFilterConfig,
@@ -15,6 +16,7 @@ export type ActivePopover =
   | 'speed'
   | 'playlist'
   | 'video-eq'
+  | 'quality'
   | 'chapters'
   | 'shortcuts'
   | 'url';
@@ -70,6 +72,9 @@ interface PlayerUiState {
   tracks: MediaTrack[];
   chapters: ChapterItem[];
   playlist: PlaylistItem[];
+  qualities: QualityOption[];
+  selectedQualityId: string;
+  effectiveQualityLabel: string;
   watchHistory: WatchHistoryEntry[];
   videoFilter: VideoFilterConfig;
   spriteSheet: SpriteSheetConfig | null;
@@ -114,6 +119,11 @@ interface PlayerUiState {
   setTracks: (tracks: MediaTrack[]) => void;
   setChapters: (chapters: ChapterItem[]) => void;
   setPlaylist: (playlist: PlaylistItem[]) => void;
+  setQualities: (
+    qualities: QualityOption[],
+    selectedId: string,
+    effectiveLabel: string,
+  ) => void;
   setWatchHistory: (entries: WatchHistoryEntry[]) => void;
   setVideoFilter: (partial: Partial<VideoFilterConfig>) => void;
   resetVideoFilter: () => void;
@@ -159,6 +169,9 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   tracks: [],
   chapters: [],
   playlist: [],
+  qualities: [{ id: 'auto', label: 'Otomatik', height: null }],
+  selectedQualityId: 'auto',
+  effectiveQualityLabel: 'Otomatik',
   watchHistory: [],
   videoFilter: DEFAULT_VIDEO_FILTER,
   spriteSheet: null,
@@ -279,6 +292,8 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   setTracks: (tracks) => set({ tracks }),
   setChapters: (chapters) => set({ chapters }),
   setPlaylist: (playlist) => set({ playlist }),
+  setQualities: (qualities, selectedQualityId, effectiveQualityLabel) =>
+    set({ qualities, selectedQualityId, effectiveQualityLabel }),
   setWatchHistory: (watchHistory) => set({ watchHistory }),
   setVideoFilter: (partial) =>
     set((s) => ({ videoFilter: { ...s.videoFilter, ...partial } })),

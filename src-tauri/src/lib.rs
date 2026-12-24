@@ -223,6 +223,12 @@ fn mpv_set_secondary_subtitle_track(
 }
 
 #[tauri::command]
+fn mpv_add_external_audio(path: String, state: State<'_, AppState>) -> YumekoResult<()> {
+    let mpv = state.require_mpv()?;
+    mpv.command(&["audio-add", &path, "select"])
+}
+
+#[tauri::command]
 fn mpv_add_external_subtitle(path: String, state: State<'_, AppState>) -> YumekoResult<()> {
     let mpv = state.require_mpv()?;
     let utf8_path = ensure_utf8_subtitle(&PathBuf::from(&path))?;
@@ -354,6 +360,7 @@ pub fn run() {
             mpv_set_audio_track,
             mpv_set_subtitle_track,
             mpv_set_secondary_subtitle_track,
+            mpv_add_external_audio,
             mpv_add_external_subtitle,
             mpv_set_sub_delay,
             mpv_set_night_mode,
