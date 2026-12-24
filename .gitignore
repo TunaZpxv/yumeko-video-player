@@ -1,0 +1,14 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Large local showcase binary (>50MB; kept on disk for instant local demo, see scripts/import-demo.sh)
+public/demo/sf.mp4
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.env.local
