@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type {
-  AmbientConfig,
   ChapterItem,
   MediaTrack,
   PlaylistItem,
@@ -21,6 +20,7 @@ export type ActivePopover =
   | 'url';
 
 export type MiniPlayerSize = 'sm' | 'md' | 'lg';
+export type PlayerViewMode = 'inline' | 'fullscreen' | 'mini';
 
 export interface StatusPulse {
   id: number;
@@ -31,12 +31,12 @@ export interface StatusPulse {
     | 'seek-fwd'
     | 'volume'
     | 'mute'
-    | 'ambient'
     | 'night'
     | 'sub'
     | 'speed'
     | 'camera'
-    | 'mini';
+    | 'mini'
+    | 'fullscreen';
   label: string;
 }
 
@@ -71,13 +71,12 @@ interface PlayerUiState {
   chapters: ChapterItem[];
   playlist: PlaylistItem[];
   watchHistory: WatchHistoryEntry[];
-  ambient: AmbientConfig;
   videoFilter: VideoFilterConfig;
   spriteSheet: SpriteSheetConfig | null;
   nightMode: boolean;
   isFullscreen: boolean;
   isPip: boolean;
-  isMiniPlayer: boolean;
+  viewMode: PlayerViewMode;
   miniPlayerSize: MiniPlayerSize;
   showStatsForNerds: boolean;
   showRemainingTime: boolean;
@@ -116,14 +115,13 @@ interface PlayerUiState {
   setChapters: (chapters: ChapterItem[]) => void;
   setPlaylist: (playlist: PlaylistItem[]) => void;
   setWatchHistory: (entries: WatchHistoryEntry[]) => void;
-  setAmbient: (ambient: AmbientConfig) => void;
   setVideoFilter: (partial: Partial<VideoFilterConfig>) => void;
   resetVideoFilter: () => void;
   setSpriteSheet: (sheet: SpriteSheetConfig | null) => void;
   setNightMode: (enabled: boolean) => void;
   setFullscreen: (fs: boolean) => void;
   setPip: (pip: boolean) => void;
-  setMiniPlayer: (mini: boolean) => void;
+  setViewMode: (mode: PlayerViewMode) => void;
   cycleMiniPlayerSize: () => void;
   toggleStatsForNerds: () => void;
   toggleRemainingTime: () => void;
@@ -162,13 +160,12 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   chapters: [],
   playlist: [],
   watchHistory: [],
-  ambient: { enabled: true, style: 'cinema', intensity: 1.0 },
   videoFilter: DEFAULT_VIDEO_FILTER,
   spriteSheet: null,
   nightMode: false,
   isFullscreen: false,
   isPip: false,
-  isMiniPlayer: false,
+  viewMode: 'inline',
   miniPlayerSize: 'md',
   showStatsForNerds: false,
   showRemainingTime: false,
@@ -193,6 +190,7 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
       displayTimeSec: Math.floor(resumePromptSec ?? 0),
       resumePromptSec,
       dismissedNextEpisode: false,
+      viewMode: 'inline',
       activePopover: 'none',
     }),
   clearMedia: () =>
@@ -210,7 +208,8 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
       spriteSheet: null,
       primarySubLines: [],
       secondarySubLines: [],
-      isMiniPlayer: false,
+      viewMode: 'inline',
+      isFullscreen: false,
       activePopover: 'none',
     }),
   applyTelemetry: (partial) =>
@@ -281,7 +280,6 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   setChapters: (chapters) => set({ chapters }),
   setPlaylist: (playlist) => set({ playlist }),
   setWatchHistory: (watchHistory) => set({ watchHistory }),
-  setAmbient: (ambient) => set({ ambient }),
   setVideoFilter: (partial) =>
     set((s) => ({ videoFilter: { ...s.videoFilter, ...partial } })),
   resetVideoFilter: () => set({ videoFilter: DEFAULT_VIDEO_FILTER }),
@@ -289,10 +287,11 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   setNightMode: (nightMode) => set({ nightMode }),
   setFullscreen: (isFullscreen) => set({ isFullscreen }),
   setPip: (isPip) => set({ isPip }),
-  setMiniPlayer: (isMiniPlayer) =>
+  setViewMode: (viewMode) =>
     set((s) => ({
-      isMiniPlayer,
-      activePopover: isMiniPlayer ? 'none' : s.activePopover,
+      viewMode,
+      isFullscreen: viewMode === 'fullscreen',
+      activePopover: viewMode === 'mini' ? 'none' : s.activePopover,
     })),
   cycleMiniPlayerSize: () =>
     set((s) => ({

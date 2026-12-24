@@ -1,5 +1,3 @@
-use crate::compositor::gl_pipeline::{GlAmbientPipeline, GlFns};
-use crate::compositor::{AmbientConfig, AmbientStyle};
 use crate::mpv::controller::MpvController;
 use parking_lot::Mutex;
 use std::ffi::{c_char, c_int, c_void};
@@ -23,8 +21,6 @@ extern "C" {
 
 struct MacGlContext {
     mpv: Arc<MpvController>,
-    ambient: Arc<Mutex<AmbientConfig>>,
-    pipeline: Mutex<Option<GlAmbientPipeline>>,
     layer_ptr: Mutex<usize>,
 }
 
@@ -51,33 +47,8 @@ unsafe extern "C" fn on_gl_draw(ctx: *mut c_void, fbo: c_int, width: c_int, heig
         ctx,
     );
 
-    let mut pipe_guard = state.pipeline.lock();
-    if pipe_guard.is_none() {
-        if let Some(gl) = GlFns::load(yumeko_macos_get_gl_proc, std::ptr::null_mut()) {
-            *pipe_guard = GlAmbientPipeline::new(gl);
-        }
-    }
-
-    if let Some(pipe) = pipe_guard.as_mut() {
-        pipe.ensure_size(width, height);
-        let _ = state.mpv.should_render_frame();
-        let _ = state
-            .mpv
-            .render_to_fbo(pipe.video_fbo(), width, height, true);
-
-        let cfg = *state.ambient.lock();
-        pipe.composite_to_default_fbo(
-            fbo as u32,
-            width,
-            height,
-            cfg.enabled,
-            cfg.style == AmbientStyle::Cinema,
-            cfg.intensity,
-        );
-    } else {
-        let _ = state.mpv.should_render_frame();
-        let _ = state.mpv.render_to_fbo(fbo, width, height, true);
-    }
+    let _ = state.mpv.should_render_frame();
+    let _ = state.mpv.render_to_fbo(fbo, width, height, true);
 }
 
 unsafe extern "C" fn on_gl_cleanup(ctx: *mut c_void) {
@@ -85,25 +56,16 @@ unsafe extern "C" fn on_gl_cleanup(ctx: *mut c_void) {
         return;
     }
     let boxed = Box::from_raw(ctx as *mut MacGlContext);
-    if let Some(pipe) = boxed.pipeline.lock().as_ref() {
-        pipe.destroy();
-    }
     boxed.mpv.destroy_render_context();
 }
 
-pub fn attach_surface(
-    window: &tauri::WebviewWindow,
-    mpv: Arc<MpvController>,
-    ambient: Arc<Mutex<AmbientConfig>>,
-) {
+pub fn attach_surface(window: &tauri::WebviewWindow, mpv: Arc<MpvController>) {
     let Ok(ns_win) = window.ns_window() else {
         return;
     };
 
     let ctx = Box::new(MacGlContext {
         mpv,
-        ambient,
-        pipeline: Mutex::new(None),
         layer_ptr: Mutex::new(0),
     });
     let ctx_ptr = Box::into_raw(ctx) as *mut c_void;

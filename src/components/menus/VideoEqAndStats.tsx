@@ -140,7 +140,6 @@ export const StatsForNerdsOverlay: React.FC<{
   const displayTimeSec = usePlayerStore((s) => s.displayTimeSec);
   const bufferedSec = usePlayerStore((s) => s.bufferedSec);
   const speed = usePlayerStore((s) => s.speed);
-  const ambient = usePlayerStore((s) => s.ambient);
   const nightMode = usePlayerStore((s) => s.nightMode);
   const runtimeKind = usePlayerStore((s) => s.runtimeKind);
   const hwdecCurrent = usePlayerStore((s) => s.hwdecCurrent);
@@ -224,10 +223,8 @@ export const StatsForNerdsOverlay: React.FC<{
           <span>+{bufferAhead}s ({formatTimestamp(bufferedSec)})</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-white/50">Ambiyans / Gece:</span>
-          <span>
-            {ambient.enabled ? '64×36 EMA' : 'Kapalı'} • {nightMode ? 'DSP Açık' : 'Normal'}
-          </span>
+          <span className="text-white/50">Ses DSP:</span>
+          <span>{nightMode ? 'Gece Modu (1.8kHz)' : 'Standart'}</span>
         </div>
       </div>
     </div>

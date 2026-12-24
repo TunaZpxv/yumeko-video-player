@@ -1,5 +1,3 @@
-pub mod gl_pipeline;
-
 #[cfg(target_os = "macos")]
 pub mod macos;
 
@@ -8,33 +6,6 @@ pub mod windows;
 
 #[cfg(target_os = "linux")]
 pub mod linux;
-
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct AmbientConfig {
-    pub enabled: bool,
-    pub style: AmbientStyle,
-    pub intensity: f32,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub enum AmbientStyle {
-    Cinema,
-    Letterbox,
-}
-
-impl Default for AmbientConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            style: AmbientStyle::Cinema,
-            intensity: 1.0,
-        }
-    }
-}
 
 pub fn set_sleep_inhibited(inhibited: bool) {
     #[cfg(target_os = "macos")]

@@ -3,7 +3,6 @@ import { LogicalSize } from '@tauri-apps/api/dpi';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
-  AmbientConfig,
   ChapterItem,
   MediaTrack,
   PlayerCallbacks,
@@ -226,10 +225,6 @@ export class TauriMpvEngine implements PlayerEngine {
   async setNightMode(enabled: boolean): Promise<void> {
     this.nightMode = enabled;
     await invoke('mpv_set_night_mode', { enabled });
-  }
-
-  async setAmbientConfig(config: AmbientConfig): Promise<void> {
-    await invoke('set_ambient_config', { config });
   }
 
   async setMiniWindowMode(enabled: boolean): Promise<void> {

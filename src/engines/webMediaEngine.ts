@@ -4,7 +4,6 @@ import {
   parseSubtitleText,
 } from '../utils/subtitleParser';
 import type {
-  AmbientConfig,
   ChapterItem,
   MediaTrack,
   PlayerCallbacks,
@@ -732,10 +731,6 @@ export class WebMediaEngine implements PlayerEngine {
     this.nightMode = enabled;
     this.ensureAudioGraph();
     this.applyNightRouting();
-  }
-
-  async setAmbientConfig(_config: AmbientConfig): Promise<void> {
-    // Handled reactively by WebVideoStage canvas pipeline
   }
 
   async setVideoFilter(_filter: VideoFilterConfig): Promise<void> {

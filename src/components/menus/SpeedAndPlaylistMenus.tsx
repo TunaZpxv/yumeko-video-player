@@ -186,7 +186,6 @@ const SHORTCUTS = [
   ['M', 'Sessize Al / Aç'],
   ['C / V', 'Altyazı Aç-Kapa / Sonraki Altyazı'],
   ['B', 'Sonraki Ses / Dublaj Kanalı'],
-  ['A', 'Ambiyans Modu Aç / Kapa'],
   ['N', 'Gece Modu (Diyalog Netleştir)'],
   ['P', 'Resim İçinde Resim (Sistem PiP)'],
   ['I', 'Küçük Ekran (Mini Oynatıcı)'],

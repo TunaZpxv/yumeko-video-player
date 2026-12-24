@@ -3,6 +3,7 @@ import {
   Camera,
   Captions,
   FastForward,
+  Maximize,
   Minimize2,
   Moon,
   Pause,
@@ -10,7 +11,6 @@ import {
   RotateCcw,
   RotateCw,
   SkipForward,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -106,8 +106,6 @@ export const PlayerOverlays: React.FC<PlayerOverlaysProps> = ({
         return <Volume2 className={cls} />;
       case 'mute':
         return <VolumeX className="h-7 w-7 text-[#FF2633]" />;
-      case 'ambient':
-        return <Sparkles className="h-7 w-7 text-amber-300" />;
       case 'night':
         return <Moon className="h-7 w-7 text-indigo-300" />;
       case 'sub':
@@ -118,6 +116,8 @@ export const PlayerOverlays: React.FC<PlayerOverlaysProps> = ({
         return <Camera className={cls} />;
       case 'mini':
         return <Minimize2 className={cls} />;
+      case 'fullscreen':
+        return <Maximize className={cls} />;
     }
   };
 

@@ -1,15 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { AmbientConfig } from '../../engines/types';
+import type { PlayerViewMode } from '../../stores/playerStore';
 import { usePlayerStore } from '../../stores/playerStore';
 
 interface WebVideoStageProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  ambient: AmbientConfig;
   isNativeMpv: boolean;
-  isMiniPlayer: boolean;
+  viewMode: PlayerViewMode;
   onTogglePlay: () => void;
   onToggleFullscreen: () => void;
+  onSwipeDownToMini: () => void;
   onSeekRelative: (deltaSec: number) => void;
   onHold2xStart: () => void;
   onHold2xEnd: () => void;
@@ -18,18 +18,16 @@ interface WebVideoStageProps {
 
 export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   videoRef,
-  ambient,
   isNativeMpv,
-  isMiniPlayer,
+  viewMode,
   onTogglePlay,
   onToggleFullscreen,
+  onSwipeDownToMini,
   onSeekRelative,
   onHold2xStart,
   onHold2xEnd,
   onWakeHud,
 }) => {
-  const ambientCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const primarySubLines = usePlayerStore((s) => s.primarySubLines);
   const secondarySubLines = usePlayerStore((s) => s.secondarySubLines);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
@@ -37,6 +35,10 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   const hasMedia = usePlayerStore((s) => s.hasMedia);
 
   const [rippleSide, setRippleSide] = useState<'left' | 'right' | null>(null);
+  const [swipeDy, setSwipeDy] = useState(0);
+  const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const swipeTriggeredRef = useRef(false);
+
   const lastTapRef = useRef<{ time: number; side: 'left' | 'center' | 'right' }>({
     time: 0,
     side: 'center',
@@ -44,108 +46,62 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   const longPressRef = useRef<number | null>(null);
   const isLongPressingRef = useRef(false);
 
-  // Web Ambient Mode: 64x36 offscreen sampling @ ~18Hz + Temporal EMA + Luminance Clamp
-  useEffect(() => {
-    if (isNativeMpv || !ambient.enabled || !hasMedia) return;
-    const displayCanvas = ambientCanvasRef.current;
-    const video = videoRef.current;
-    if (!displayCanvas || !video) return;
-
-    if (!sampleCanvasRef.current) {
-      const sc = document.createElement('canvas');
-      sc.width = 64;
-      sc.height = 36;
-      sampleCanvasRef.current = sc;
-    }
-
-    const sampleCtx = sampleCanvasRef.current.getContext('2d', { willReadFrequently: true });
-    const displayCtx = displayCanvas.getContext('2d');
-    if (!sampleCtx || !displayCtx) return;
-
-    const emaBuffer = new Float32Array(64 * 36 * 3);
-    let initialized = false;
-    let rafId = 0;
-    let lastSample = 0;
-
-    const tick = (now: number) => {
-      rafId = requestAnimationFrame(tick);
-      if (now - lastSample < 55) return;
-      lastSample = now;
-
-      if (video.readyState < 2 || video.videoWidth === 0) return;
-
-      try {
-        sampleCtx.drawImage(video, 0, 0, 64, 36);
-        const frame = sampleCtx.getImageData(0, 0, 64, 36);
-        const data = frame.data;
-        const maxLuminance = 255 * 0.34 * Math.max(0.3, Math.min(1.3, ambient.intensity));
-
-        for (let i = 0, p = 0; i < data.length; i += 4, p += 3) {
-          let r = data[i];
-          let g = data[i + 1];
-          let b = data[i + 2];
-
-          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          r = luma + (r - luma) * 1.22;
-          g = luma + (g - luma) * 1.22;
-          b = luma + (b - luma) * 1.22;
-          if (luma > maxLuminance && luma > 1) {
-            const scale = maxLuminance / luma;
-            r *= scale;
-            g *= scale;
-            b *= scale;
-          }
-
-          if (!initialized) {
-            emaBuffer[p] = r;
-            emaBuffer[p + 1] = g;
-            emaBuffer[p + 2] = b;
-          } else {
-            const prevLuma =
-              0.2126 * emaBuffer[p] + 0.7152 * emaBuffer[p + 1] + 0.0722 * emaBuffer[p + 2];
-            const alpha = luma < prevLuma ? 0.22 : 0.14;
-            emaBuffer[p] += (r - emaBuffer[p]) * alpha;
-            emaBuffer[p + 1] += (g - emaBuffer[p + 1]) * alpha;
-            emaBuffer[p + 2] += (b - emaBuffer[p + 2]) * alpha;
-          }
-
-          data[i] = Math.max(0, Math.min(255, emaBuffer[p]));
-          data[i + 1] = Math.max(0, Math.min(255, emaBuffer[p + 1]));
-          data[i + 2] = Math.max(0, Math.min(255, emaBuffer[p + 2]));
-          data[i + 3] = 255;
-        }
-        initialized = true;
-        sampleCtx.putImageData(frame, 0, 0);
-        displayCtx.drawImage(
-          sampleCanvasRef.current!,
-          0,
-          0,
-          displayCanvas.width,
-          displayCanvas.height,
-        );
-      } catch {
-        // Ignore CORS-tainted external streams
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [ambient.enabled, ambient.intensity, hasMedia, isNativeMpv, videoRef]);
+  const isMini = viewMode === 'mini';
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMiniPlayer) return;
+    if (isMini) return;
     onWakeHud();
+    swipeTriggeredRef.current = false;
+
+    if (viewMode === 'inline') {
+      swipeStartRef.current = { x: e.clientX, y: e.clientY, active: false };
+    }
+
     if (e.pointerType === 'touch') {
       isLongPressingRef.current = false;
       longPressRef.current = window.setTimeout(() => {
-        isLongPressingRef.current = true;
-        onHold2xStart();
-      }, 320);
+        if (!swipeStartRef.current?.active) {
+          isLongPressingRef.current = true;
+          onHold2xStart();
+        }
+      }, 340);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (viewMode !== 'inline' || !swipeStartRef.current) return;
+    const dx = e.clientX - swipeStartRef.current.x;
+    const dy = e.clientY - swipeStartRef.current.y;
+
+    if (!swipeStartRef.current.active && dy > 18 && dy > Math.abs(dx) * 1.25) {
+      swipeStartRef.current.active = true;
+      if (longPressRef.current !== null) {
+        window.clearTimeout(longPressRef.current);
+        longPressRef.current = null;
+      }
+    }
+
+    if (swipeStartRef.current.active) {
+      setSwipeDy(Math.max(0, Math.min(200, dy)));
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMiniPlayer) return;
+    if (isMini) return;
+
+    if (swipeStartRef.current?.active) {
+      const committed = swipeDy > 70;
+      swipeStartRef.current = null;
+      setSwipeDy(0);
+      if (committed) {
+        swipeTriggeredRef.current = true;
+        onSwipeDownToMini();
+      }
+      return;
+    }
+    swipeStartRef.current = null;
+    setSwipeDy(0);
+
     if (longPressRef.current !== null) {
       window.clearTimeout(longPressRef.current);
       longPressRef.current = null;
@@ -177,7 +133,6 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
     }
   };
 
-  const isCinemaFrame = !isMiniPlayer && ambient.enabled && ambient.style === 'cinema';
   const cssFilter = `brightness(${videoFilter.brightness}%) contrast(${videoFilter.contrast}%) saturate(${videoFilter.saturation}%)`;
   const aspectClass =
     videoFilter.aspectMode === 'cover'
@@ -188,54 +143,56 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
           ? 'object-fill aspect-video'
           : 'object-contain';
 
+  const swipeScale = swipeDy > 0 ? Math.max(0.84, 1 - swipeDy / 850) : 1;
+
   return (
     <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black"
+      style={
+        swipeDy > 0
+          ? {
+              transform: `translateY(${swipeDy}px) scale(${swipeScale})`,
+              opacity: Math.max(0.55, 1 - swipeDy / 360),
+            }
+          : undefined
+      }
+      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black transition-[transform,opacity] duration-150 ease-out"
       onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        swipeStartRef.current = null;
+        setSwipeDy(0);
+      }}
       onClick={(e) => {
-        if (isMiniPlayer) return;
+        if (isMini || swipeTriggeredRef.current) {
+          swipeTriggeredRef.current = false;
+          return;
+        }
         if (e.detail === 1 && window.matchMedia('(pointer: fine)').matches) {
           onTogglePlay();
         }
       }}
       onDoubleClick={(e) => {
-        if (isMiniPlayer) return;
+        if (isMini) return;
         e.stopPropagation();
         onToggleFullscreen();
       }}
     >
-      {/* Web Ambient Glow Layer */}
-      {!isNativeMpv && !isMiniPlayer && (
-        <canvas
-          ref={ambientCanvasRef}
-          width={64}
-          height={36}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full scale-110 transition-opacity duration-500"
-          style={{
-            opacity: ambient.enabled ? 0.95 : 0,
-            filter: 'blur(68px) saturate(165%)',
-          }}
+      {/* Persistent HTML5 Video Element (never unmounted!) */}
+      {!isNativeMpv && (
+        <video
+          ref={videoRef}
+          playsInline
+          preload="auto"
+          style={{ filter: cssFilter }}
+          className={`h-full w-full bg-black ${aspectClass}`}
         />
       )}
 
-      {/* Persistent HTML5 Video Element (never unmounted!) */}
-      {!isNativeMpv && (
-        <div
-          className={`relative z-10 flex items-center justify-center transition-all duration-500 ease-out ${
-            isCinemaFrame
-              ? 'h-[88%] w-[90%] max-w-[92vw] overflow-hidden rounded-2xl shadow-[0_32px_90px_rgba(0,0,0,0.85)] ring-1 ring-white/12'
-              : 'h-full w-full'
-          }`}
-        >
-          <video
-            ref={videoRef}
-            playsInline
-            preload="auto"
-            style={{ filter: cssFilter }}
-            className={`h-full w-full bg-black ${aspectClass}`}
-          />
+      {/* Swipe-Down Hint Pill */}
+      {swipeDy > 24 && (
+        <div className="yumeko-pill pointer-events-none absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-full px-3 py-1 text-[11px] font-semibold text-white">
+          {swipeDy > 70 ? 'Küçük Oynatıcı / PiP için bırakın' : 'Küçültmek için aşağı çekin'}
         </div>
       )}
 
@@ -249,7 +206,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       )}
 
       {/* Secondary Subtitle (Top) */}
-      {!isNativeMpv && !isMiniPlayer && secondarySubLines.length > 0 && (
+      {!isNativeMpv && !isMini && secondarySubLines.length > 0 && (
         <div className="pointer-events-none absolute inset-x-4 top-14 z-20 flex justify-center">
           <div className="max-w-3xl rounded-lg bg-black/60 px-3.5 py-1.5 text-center text-sm font-medium text-[#F5F5F7]/90 backdrop-blur-md sm:text-base">
             {secondarySubLines.map((line, i) => (
@@ -262,12 +219,12 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       )}
 
       {/* Primary Subtitle (Bottom) */}
-      {!isNativeMpv && !isMiniPlayer && primarySubLines.length > 0 && (
+      {!isNativeMpv && !isMini && primarySubLines.length > 0 && (
         <div className="pointer-events-none absolute inset-x-4 bottom-20 z-20 flex justify-center sm:bottom-24">
           <div
             className="max-w-4xl rounded-lg bg-black/65 px-4 py-1.5 text-center font-semibold tracking-tight text-white shadow-lg"
             style={{
-              fontSize: 'clamp(15px, 2.1vw, 32px)',
+              fontSize: 'clamp(14px, 2vw, 30px)',
               textShadow: '0 2px 10px rgba(0,0,0,0.9)',
             }}
           >
@@ -281,7 +238,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       )}
 
       {/* Touch Double-Tap ±10s Visual Ripple */}
-      {!isMiniPlayer && rippleSide && (
+      {!isMini && rippleSide && (
         <div
           className={`pointer-events-none absolute inset-y-0 z-20 flex w-1/3 items-center justify-center bg-white/10 backdrop-blur-sm animate-pulse-fade ${
             rippleSide === 'left' ? 'left-0 rounded-r-full' : 'right-0 rounded-l-full'

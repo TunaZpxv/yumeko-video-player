@@ -12,7 +12,6 @@ interface ShortcutHandlers {
   onToggleSubtitles: () => void;
   onCycleSubtitle: () => void;
   onCycleAudio: () => void;
-  onToggleAmbient: () => void;
   onToggleNightMode: () => void;
   onToggleMiniPlayer: () => void;
   onTogglePip: () => void;
@@ -117,10 +116,6 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
         case 'b':
           e.preventDefault();
           h.onCycleAudio();
-          break;
-        case 'a':
-          e.preventDefault();
-          h.onToggleAmbient();
           break;
         case 'n':
           e.preventDefault();

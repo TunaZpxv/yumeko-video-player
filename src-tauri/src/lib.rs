@@ -3,7 +3,6 @@ pub mod error;
 pub mod mpv;
 pub mod services;
 
-use crate::compositor::AmbientConfig;
 use crate::error::{YumekoError, YumekoResult};
 use crate::mpv::controller::{EngineEvent, MpvController};
 use crate::services::charset::ensure_utf8_subtitle;
@@ -38,7 +37,6 @@ pub struct OpenMediaResult {
 
 pub struct AppState {
     pub mpv: Option<Arc<MpvController>>,
-    pub ambient: Arc<Mutex<AmbientConfig>>,
     pub channel: Arc<Mutex<Option<Channel<EngineEvent>>>>,
     pub history: Mutex<Option<WatchProgressStore>>,
     pub thumbnails: ThumbnailWorker,
@@ -86,7 +84,7 @@ fn attach_telemetry_channel(
     if let Some(mpv) = &state.mpv {
         static ATTACHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         if !ATTACHED.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            compositor::macos::attach_surface(&window, Arc::clone(mpv), Arc::clone(&state.ambient));
+            compositor::macos::attach_surface(&window, Arc::clone(mpv));
         }
     }
     let _ = window;
@@ -246,11 +244,6 @@ fn mpv_set_night_mode(enabled: bool, state: State<'_, AppState>) -> YumekoResult
 }
 
 #[tauri::command]
-fn set_ambient_config(config: AmbientConfig, state: State<'_, AppState>) {
-    *state.ambient.lock() = config;
-}
-
-#[tauri::command]
 fn get_hover_thumbnail(path: String, timestamp_sec: f64, state: State<'_, AppState>) -> Option<String> {
     let pb = PathBuf::from(&path);
     if !pb.exists() {
@@ -341,7 +334,6 @@ pub fn run() {
         })
         .manage(AppState {
             mpv,
-            ambient: Arc::new(Mutex::new(AmbientConfig::default())),
             channel,
             history: Mutex::new(None),
             thumbnails: ThumbnailWorker::new(),
@@ -365,7 +357,6 @@ pub fn run() {
             mpv_add_external_subtitle,
             mpv_set_sub_delay,
             mpv_set_night_mode,
-            set_ambient_config,
             get_hover_thumbnail,
             save_watch_progress,
             get_watch_history,

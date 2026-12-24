@@ -4,7 +4,6 @@ import {
   Minus,
   Moon,
   Plus,
-  Sparkles,
   Upload,
   Volume2,
   Captions,
@@ -20,7 +19,6 @@ interface AudioSubtitlePopoverProps {
   onResetSubDelay: () => void;
   onUploadExternalSubtitle: (file?: File) => void;
   onToggleNightMode: () => void;
-  onToggleAmbientStyle: () => void;
 }
 
 export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
@@ -31,7 +29,6 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
   onResetSubDelay,
   onUploadExternalSubtitle,
   onToggleNightMode,
-  onToggleAmbientStyle,
 }) => {
   const activePopover = usePlayerStore((s) => s.activePopover);
   const setActivePopover = usePlayerStore((s) => s.setActivePopover);
@@ -41,7 +38,6 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
   const secondarySid = usePlayerStore((s) => s.secondarySid);
   const subDelaySec = usePlayerStore((s) => s.subDelaySec);
   const nightMode = usePlayerStore((s) => s.nightMode);
-  const ambient = usePlayerStore((s) => s.ambient);
 
   const [mobileTab, setMobileTab] = useState<'audio' | 'sub'>('sub');
   const [dualMode, setDualMode] = useState(false);
@@ -164,7 +160,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
               )}
             </div>
 
-            {/* Night Mode & Ambient Style Cards */}
+            {/* Night Mode Card */}
             <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
               <button
                 type="button"
@@ -190,27 +186,6 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
                   {nightMode ? 'AÇIK' : 'KAPALI'}
                 </span>
               </button>
-
-              {ambient.enabled && (
-                <button
-                  type="button"
-                  onClick={onToggleAmbientStyle}
-                  className="flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-left text-white/80 transition hover:bg-white/10"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="h-4 w-4 text-amber-300" />
-                    <div>
-                      <div className="text-xs font-semibold">Ambiyans Çerçevesi</div>
-                      <div className="text-[11px] text-white/50">
-                        {ambient.style === 'cinema' ? 'Sinema Çerçevesi' : 'Kenar Doldurma'}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold">
-                    Değiştir
-                  </span>
-                </button>
-              )}
             </div>
           </div>
 

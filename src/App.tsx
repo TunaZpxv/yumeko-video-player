@@ -24,6 +24,15 @@ import { useIdleHide } from './hooks/useIdleHide';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePlayerStore } from './stores/playerStore';
 
+interface YumekoAndroidBridge {
+  setFullscreen?: (fullscreen: boolean) => void;
+  enterPip?: () => void;
+}
+
+function getAndroidBridge(): YumekoAndroidBridge | undefined {
+  return (window as unknown as { YumekoAndroid?: YumekoAndroidBridge }).YumekoAndroid;
+}
+
 export function App() {
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -45,15 +54,18 @@ export function App() {
   const volume = usePlayerStore((s) => s.volume);
   const speed = usePlayerStore((s) => s.speed);
   const subDelaySec = usePlayerStore((s) => s.subDelaySec);
-  const ambient = usePlayerStore((s) => s.ambient);
   const tracks = usePlayerStore((s) => s.tracks);
+  const chapters = usePlayerStore((s) => s.chapters);
   const aid = usePlayerStore((s) => s.aid);
   const sid = usePlayerStore((s) => s.sid);
   const activePopover = usePlayerStore((s) => s.activePopover);
-  const isMiniPlayer = usePlayerStore((s) => s.isMiniPlayer);
+  const viewMode = usePlayerStore((s) => s.viewMode);
   const miniPlayerSize = usePlayerStore((s) => s.miniPlayerSize);
+  const mediaTitle = usePlayerStore((s) => s.mediaTitle);
 
-  // Toggle transparent document root ONLY when native libmpv renders underneath
+  const isFullscreen = viewMode === 'fullscreen';
+  const isMini = viewMode === 'mini';
+
   useEffect(() => {
     const isNativeActive = runtimeKind === 'tauri-mpv' && hasMedia;
     document.documentElement.setAttribute(
@@ -62,7 +74,19 @@ export function App() {
     );
   }, [runtimeKind, hasMedia]);
 
-  // Initialize dual-runtime engine once
+  // Sync browser fullscreen exit (e.g. Esc) back to inline Small Screen
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement && usePlayerStore.getState().viewMode === 'fullscreen') {
+        usePlayerStore.getState().setViewMode('inline');
+        getAndroidBridge()?.setFullscreen?.(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Initialize dual-runtime engine once (+ support ?vaultStream= for YumekoVP Android)
   useEffect(() => {
     let mounted = true;
     const store = usePlayerStore.getState();
@@ -102,6 +126,14 @@ export function App() {
         eng.attachVideoElement(videoRef.current);
       }
 
+      const params = new URLSearchParams(window.location.search);
+      const vaultStream = params.get('vaultStream');
+      const vaultTitle = params.get('vaultTitle') || 'Vault Video';
+      if (vaultStream) {
+        await eng.openUrl(vaultStream, vaultTitle);
+        return;
+      }
+
       const history = await eng.getWatchHistory();
       if (mounted) {
         usePlayerStore.getState().setWatchHistory(history);
@@ -114,15 +146,14 @@ export function App() {
     };
   }, []);
 
-  // Ensure video element is always attached to engine
   useEffect(() => {
     if (videoRef.current && engineRef.current?.attachVideoElement) {
       engineRef.current.attachVideoElement(videoRef.current);
     }
-  }, [hasMedia, isMiniPlayer]);
+  }, [hasMedia, viewMode]);
 
   const { isIdle, wake } = useIdleHide({
-    enabled: hasMedia && !isMiniPlayer,
+    enabled: hasMedia && !isMini,
     isPlaying: !paused,
     suspendHide: hoveringControls || activePopover !== 'none',
     timeoutMs: 3000,
@@ -182,26 +213,6 @@ export function App() {
       .triggerPulse(nextMuted ? 'mute' : 'volume', nextMuted ? 'Sessiz' : 'Ses Açık');
   }, []);
 
-  const handleToggleAmbient = useCallback(() => {
-    const cur = usePlayerStore.getState().ambient;
-    const next = { ...cur, enabled: !cur.enabled };
-    usePlayerStore.getState().setAmbient(next);
-    void engineRef.current?.setAmbientConfig(next);
-    usePlayerStore
-      .getState()
-      .triggerPulse('ambient', next.enabled ? 'Ambiyans Açık' : 'Ambiyans Kapalı');
-  }, []);
-
-  const handleToggleAmbientStyle = useCallback(() => {
-    const cur = usePlayerStore.getState().ambient;
-    const next = {
-      ...cur,
-      style: cur.style === 'cinema' ? ('letterbox' as const) : ('cinema' as const),
-    };
-    usePlayerStore.getState().setAmbient(next);
-    void engineRef.current?.setAmbientConfig(next);
-  }, []);
-
   const handleToggleNightMode = useCallback(() => {
     const next = !usePlayerStore.getState().nightMode;
     usePlayerStore.getState().setNightMode(next);
@@ -211,47 +222,67 @@ export function App() {
       .triggerPulse('night', next ? 'Gece Modu Açık' : 'Gece Modu Kapalı');
   }, []);
 
+  // YouTube-style F key: toggle smoothly between Inline Small Screen <-> Fullscreen
   const handleToggleFullscreen = useCallback(async () => {
+    const curMode = usePlayerStore.getState().viewMode;
+    const enterFull = curMode !== 'fullscreen';
+
     if (isTauriRuntime()) {
       try {
         const win = getCurrentWindow();
-        const cur = await win.isFullscreen();
-        await win.setFullscreen(!cur);
-        usePlayerStore.getState().setFullscreen(!cur);
-        return;
+        await win.setFullscreen(enterFull);
       } catch {
-        // fallback below
+        // ignore
+      }
+    } else {
+      const el = stageContainerRef.current;
+      if (enterFull && el && !document.fullscreenElement) {
+        await el.requestFullscreen().catch(() => {});
+      } else if (!enterFull && document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {});
       }
     }
-    const el = stageContainerRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) {
-      await el.requestFullscreen().catch(() => {});
-      usePlayerStore.getState().setFullscreen(true);
-    } else {
-      await document.exitFullscreen().catch(() => {});
-      usePlayerStore.getState().setFullscreen(false);
-    }
-  }, []);
 
-  const handleToggleMiniPlayer = useCallback(async () => {
-    const nextMini = !usePlayerStore.getState().isMiniPlayer;
-    if (nextMini && document.fullscreenElement) {
-      await document.exitFullscreen().catch(() => {});
-      usePlayerStore.getState().setFullscreen(false);
-    }
-    if (isTauriRuntime() && engineRef.current?.setMiniWindowMode) {
-      await engineRef.current.setMiniWindowMode(nextMini);
-    }
-    usePlayerStore.getState().setMiniPlayer(nextMini);
+    getAndroidBridge()?.setFullscreen?.(enterFull);
+    usePlayerStore.getState().setViewMode(enterFull ? 'fullscreen' : 'inline');
     usePlayerStore
       .getState()
-      .triggerPulse('mini', nextMini ? 'Küçük Ekran' : 'Tam Sahne');
+      .triggerPulse('fullscreen', enterFull ? 'Tam Ekran' : 'Küçük Ekran');
+  }, []);
+
+  // Swipe-Down or Dock button -> Mini-Player (and triggers Android OS PiP when embedded)
+  const handleMinimizeToDock = useCallback(async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+    }
+    if (isTauriRuntime() && engineRef.current?.setMiniWindowMode) {
+      await engineRef.current.setMiniWindowMode(true);
+    }
+    getAndroidBridge()?.enterPip?.();
+    usePlayerStore.getState().setViewMode('mini');
+    usePlayerStore.getState().triggerPulse('mini', 'Mini Oynatıcı');
+  }, []);
+
+  const handleExpandToInline = useCallback(async () => {
+    if (isTauriRuntime() && engineRef.current?.setMiniWindowMode) {
+      await engineRef.current.setMiniWindowMode(false);
+    }
+    getAndroidBridge()?.setFullscreen?.(false);
+    usePlayerStore.getState().setViewMode('inline');
   }, []);
 
   const handleTogglePip = useCallback(async () => {
+    const android = getAndroidBridge();
+    if (android?.enterPip) {
+      android.enterPip();
+      return;
+    }
     if (isTauriRuntime()) {
-      await handleToggleMiniPlayer();
+      if (usePlayerStore.getState().viewMode === 'mini') {
+        await handleExpandToInline();
+      } else {
+        await handleMinimizeToDock();
+      }
       return;
     }
     const v = videoRef.current;
@@ -264,13 +295,12 @@ export function App() {
         await v.requestPictureInPicture();
         usePlayerStore.getState().setPip(true);
       } else {
-        await handleToggleMiniPlayer();
+        await handleMinimizeToDock();
       }
     } catch {
-      // Seamless fallback to in-app Floating Mini-Player when WebView restricts system PiP
-      await handleToggleMiniPlayer();
+      await handleMinimizeToDock();
     }
-  }, [handleToggleMiniPlayer]);
+  }, [handleExpandToInline, handleMinimizeToDock]);
 
   useKeyboardShortcuts({
     enabled: hasMedia,
@@ -318,9 +348,14 @@ export function App() {
       usePlayerStore.getState().applyTelemetry({ aid: next.id });
       usePlayerStore.getState().triggerPulse('volume', `Ses: ${next.langLabel}`);
     },
-    onToggleAmbient: handleToggleAmbient,
     onToggleNightMode: handleToggleNightMode,
-    onToggleMiniPlayer: () => void handleToggleMiniPlayer(),
+    onToggleMiniPlayer: () => {
+      if (usePlayerStore.getState().viewMode === 'mini') {
+        void handleExpandToInline();
+      } else {
+        void handleMinimizeToDock();
+      }
+    },
     onTogglePip: () => void handleTogglePip(),
     onSpeedDelta: (d) => {
       const next = Math.max(0.25, Math.min(4.0, speed + d));
@@ -348,7 +383,13 @@ export function App() {
         .getState()
         .setActivePopover(cur === 'shortcuts' ? 'none' : 'shortcuts');
     },
-    onEscape: () => usePlayerStore.getState().setActivePopover('none'),
+    onEscape: () => {
+      if (usePlayerStore.getState().activePopover !== 'none') {
+        usePlayerStore.getState().setActivePopover('none');
+      } else if (usePlayerStore.getState().viewMode === 'fullscreen') {
+        void handleToggleFullscreen();
+      }
+    },
   });
 
   const handleOpenNativeFile = async () => {
@@ -393,6 +434,14 @@ export function App() {
         ? 'w-[350px] h-[197px] sm:w-[496px] sm:h-[279px]'
         : 'w-[320px] h-[180px] sm:w-[400px] sm:h-[225px]';
 
+  const stageWrapperClass = !hasMedia
+    ? 'pointer-events-none fixed inset-0 -z-10 opacity-0'
+    : isMini
+      ? `fixed z-40 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl shadow-[0_28px_80px_rgba(0,0,0,0.88)] ring-1 ring-white/25 transition-[width,height] duration-200 ${miniDimsClass}`
+      : isFullscreen
+        ? 'fixed inset-0 z-30 bg-black'
+        : 'relative mx-auto mt-3 w-full max-w-[1180px] aspect-video overflow-hidden sm:rounded-2xl bg-black shadow-[0_24px_70px_rgba(0,0,0,0.8)] ring-1 ring-white/12';
+
   return (
     <div
       ref={stageContainerRef}
@@ -410,11 +459,12 @@ export function App() {
           void engineRef.current.openLocalFiles(e.dataTransfer.files);
         }
       }}
-      className={`relative h-full w-full overflow-hidden ${
-        hasMedia && !isMiniPlayer && isIdle ? 'cursor-none' : 'cursor-default'
-      } ${runtimeKind === 'tauri-mpv' && hasMedia ? 'bg-transparent' : 'bg-[#050507]'}`}
+      className={`relative h-full w-full ${
+        isFullscreen ? 'overflow-hidden' : 'yumeko-scroll overflow-y-auto overflow-x-hidden'
+      } ${hasMedia && isFullscreen && isIdle ? 'cursor-none' : 'cursor-default'} ${
+        runtimeKind === 'tauri-mpv' && hasMedia ? 'bg-transparent' : 'bg-[#050507]'
+      }`}
     >
-      {/* Top Frameless Titlebar */}
       <TitleBar
         visible={!isIdle}
         onBackToHome={() => {
@@ -424,65 +474,25 @@ export function App() {
             usePlayerStore.getState().setWatchHistory(h);
           });
         }}
-        onToggleMiniPlayer={() => void handleToggleMiniPlayer()}
+        onMinimizeToDock={() => void handleMinimizeToDock()}
       />
 
-      {/* Cinema Hub (Shown when idle OR while Mini-Player is floating!) */}
-      {(!hasMedia || isMiniPlayer) && (
-        <CinemaHub
-          isDragOver={isDragOver}
-          onOpenFileDialog={() => void handleOpenNativeFile()}
-          onOpenFilesWeb={(files) => void engineRef.current?.openLocalFiles?.(files)}
-          onOpenUrlModal={() => usePlayerStore.getState().setActivePopover('url')}
-          onPlayDemo={(startInMini) => {
-            void engineRef.current?.loadDemoShowcase().then(() => {
-              if (startInMini) {
-                usePlayerStore.getState().setMiniPlayer(true);
-              }
-            });
-          }}
-          onResumeHistoryItem={(path) => {
-            if (path.startsWith('http') || path.startsWith('/demo/')) {
-              if (path.includes('/demo/sf.mp4') || path.includes('yumeko-showcase')) {
-                void engineRef.current?.loadDemoShowcase();
-              } else {
-                void engineRef.current?.openUrl(path);
-              }
-            } else if (engineRef.current?.openFilePath) {
-              void engineRef.current.openFilePath(path);
-            }
-          }}
-          onRemoveHistoryItem={(fp) => {
-            void engineRef.current?.removeWatchHistory(fp).then(async () => {
-              const h = await engineRef.current?.getWatchHistory();
-              if (h) usePlayerStore.getState().setWatchHistory(h);
-            });
-          }}
-        />
-      )}
-
-      {/* Persistent Video Stage Container (NEVER unmounted so <video> is always ready!) */}
+      {/* Persistent Video Stage (Inline Small Screen, Fullscreen, or Floating Mini) */}
       <div
         style={
-          hasMedia && isMiniPlayer
+          hasMedia && isMini
             ? { right: `${miniPos.right}px`, bottom: `${miniPos.bottom}px` }
             : undefined
         }
-        className={
-          !hasMedia
-            ? 'pointer-events-none fixed inset-0 -z-10 opacity-0'
-            : isMiniPlayer
-              ? `fixed z-40 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl shadow-[0_28px_80px_rgba(0,0,0,0.88)] ring-1 ring-white/25 transition-[width,height] duration-200 ${miniDimsClass}`
-              : 'fixed inset-0 z-20'
-        }
+        className={stageWrapperClass}
       >
         <WebVideoStage
           videoRef={videoRef}
-          ambient={ambient}
           isNativeMpv={runtimeKind === 'tauri-mpv'}
-          isMiniPlayer={isMiniPlayer}
+          viewMode={viewMode}
           onTogglePlay={handleTogglePlay}
           onToggleFullscreen={() => void handleToggleFullscreen()}
+          onSwipeDownToMini={() => void handleMinimizeToDock()}
           onSeekRelative={handleSeekRelative}
           onHold2xStart={() => {
             prevSpeedBeforeHoldRef.current = speed;
@@ -496,7 +506,7 @@ export function App() {
           onWakeHud={wake}
         />
 
-        {hasMedia && isMiniPlayer && (
+        {hasMedia && isMini && (
           <MiniPlayerChrome
             onDragOffset={(dx, dy) =>
               setMiniPos((p) => ({
@@ -510,7 +520,7 @@ export function App() {
               const dur = usePlayerStore.getState().durationSec;
               if (dur > 0) handleSeek(ratio * dur);
             }}
-            onExpandFull={() => void handleToggleMiniPlayer()}
+            onExpandFull={() => void handleExpandToInline()}
             onSystemPip={() => void handleTogglePip()}
             onCloseMini={() => {
               void engineRef.current?.setPaused(true);
@@ -519,7 +529,7 @@ export function App() {
           />
         )}
 
-        {hasMedia && !isMiniPlayer && (
+        {hasMedia && !isMini && (
           <>
             <StatsForNerdsOverlay videoRef={videoRef} />
 
@@ -545,8 +555,7 @@ export function App() {
               onSeekRelative={handleSeekRelative}
               onVolumeChange={handleVolumeChange}
               onToggleMute={handleToggleMute}
-              onToggleAmbient={handleToggleAmbient}
-              onToggleMiniPlayer={() => void handleToggleMiniPlayer()}
+              onMinimizeToDock={() => void handleMinimizeToDock()}
               onTogglePip={() => void handleTogglePip()}
               onToggleFullscreen={() => void handleToggleFullscreen()}
               onRequestThumbnail={(sec) =>
@@ -578,7 +587,6 @@ export function App() {
               }}
               onUploadExternalSubtitle={(f) => void handleUploadExternalSubtitle(f)}
               onToggleNightMode={handleToggleNightMode}
-              onToggleAmbientStyle={handleToggleAmbientStyle}
             />
 
             <VideoEqPopover />
@@ -603,7 +611,89 @@ export function App() {
         )}
       </div>
 
-      {/* Global Modals */}
+      {/* Inline Small-Screen Metadata + Chapters Bar (YouTube Watch Layout) */}
+      {hasMedia && viewMode === 'inline' && (
+        <section className="mx-auto mt-4 max-w-[1180px] px-4 pb-6 sm:px-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <h2 className="text-base font-bold text-white sm:text-xl">{mediaTitle}</h2>
+              <p className="mt-0.5 text-xs text-white/55">
+                Tam ekran için <strong>F</strong> tuşuna basın • Mini oynatıcı / PiP için videoyu aşağı çekin
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleToggleFullscreen()}
+                className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white/90"
+              >
+                Tam Ekran (F)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleMinimizeToDock()}
+                className="rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/18"
+              >
+                Küçült (I)
+              </button>
+            </div>
+          </div>
+
+          {chapters.length > 0 && (
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
+              {chapters.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => handleSeek(ch.startSec)}
+                  className="yumeko-glass shrink-0 rounded-xl px-3.5 py-2 text-left transition hover:ring-1 hover:ring-white/30"
+                >
+                  <div className="text-xs font-semibold text-white">{ch.title}</div>
+                  <div className="tabular-nums text-[10px] text-[#FF2633]">
+                    {Math.floor(ch.startSec / 60)}:
+                    {String(Math.floor(ch.startSec % 60)).padStart(2, '0')}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Cinema Hub (Shown when idle OR in Mini-Player) */}
+      {(!hasMedia || isMini) && (
+        <CinemaHub
+          isDragOver={isDragOver}
+          onOpenFileDialog={() => void handleOpenNativeFile()}
+          onOpenFilesWeb={(files) => void engineRef.current?.openLocalFiles?.(files)}
+          onOpenUrlModal={() => usePlayerStore.getState().setActivePopover('url')}
+          onPlayDemo={(startInMini) => {
+            void engineRef.current?.loadDemoShowcase().then(() => {
+              if (startInMini) {
+                usePlayerStore.getState().setViewMode('mini');
+              }
+            });
+          }}
+          onResumeHistoryItem={(path) => {
+            if (path.startsWith('http') || path.startsWith('/demo/')) {
+              if (path.includes('/demo/sf.mp4') || path.includes('yumeko-showcase')) {
+                void engineRef.current?.loadDemoShowcase();
+              } else {
+                void engineRef.current?.openUrl(path);
+              }
+            } else if (engineRef.current?.openFilePath) {
+              void engineRef.current.openFilePath(path);
+            }
+          }}
+          onRemoveHistoryItem={(fp) => {
+            void engineRef.current?.removeWatchHistory(fp).then(async () => {
+              const h = await engineRef.current?.getWatchHistory();
+              if (h) usePlayerStore.getState().setWatchHistory(h);
+            });
+          }}
+        />
+      )}
+
       <UrlModal onOpenUrl={(url) => void engineRef.current?.openUrl(url)} />
       <ShortcutsModal />
     </div>

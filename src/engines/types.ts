@@ -47,14 +47,6 @@ export interface WatchHistoryEntry {
   posterDataUrl?: string;
 }
 
-export type AmbientStyle = 'cinema' | 'letterbox';
-
-export interface AmbientConfig {
-  enabled: boolean;
-  style: AmbientStyle;
-  intensity: number;
-}
-
 export type AspectMode = 'contain' | 'cover' | '16:9' | '21:9';
 
 export interface VideoFilterConfig {
@@ -137,7 +129,6 @@ export interface PlayerEngine {
   addExternalSubtitlePath?(path: string): Promise<void>;
   setSubtitleDelay(delaySec: number): Promise<void>;
   setNightMode(enabled: boolean): Promise<void>;
-  setAmbientConfig(config: AmbientConfig): Promise<void>;
   setVideoFilter?(filter: VideoFilterConfig): Promise<void>;
   setMiniWindowMode?(enabled: boolean): Promise<void>;
   getHoverThumbnail(timestampSec: number): Promise<string | null>;

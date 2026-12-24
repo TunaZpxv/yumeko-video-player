@@ -1,14 +1,13 @@
 import React, { useRef } from 'react';
 import {
   Cpu,
-  Film,
   FolderOpen,
   Keyboard,
   Link2,
   Minimize2,
   Moon,
   Play,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
@@ -35,8 +34,6 @@ export const CinemaHub: React.FC<CinemaHubProps> = ({
 }) => {
   const watchHistory = usePlayerStore((s) => s.watchHistory);
   const runtimeKind = usePlayerStore((s) => s.runtimeKind);
-  const ambient = usePlayerStore((s) => s.ambient);
-  const setAmbient = usePlayerStore((s) => s.setAmbient);
   const setActivePopover = usePlayerStore((s) => s.setActivePopover);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -203,9 +200,11 @@ export const CinemaHub: React.FC<CinemaHubProps> = ({
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E50914]/30 to-indigo-500/20 ring-1 ring-white/15">
-                <Film className="h-6 w-6 text-[#FF2633]" />
-              </div>
+              <img
+                src="/logo.png"
+                alt="Yumeko Logo"
+                className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/20"
+              />
               <div>
                 <h3 className="text-sm font-semibold text-white sm:text-base">
                   Sürükle &amp; Bırak Medya Stüdyosu
@@ -247,20 +246,12 @@ export const CinemaHub: React.FC<CinemaHubProps> = ({
           <div className="mt-4 grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => setAmbient({ ...ambient, enabled: !ambient.enabled })}
-              className={`flex flex-col items-start gap-1 rounded-xl p-2.5 text-left transition ${
-                ambient.enabled
-                  ? 'bg-amber-500/15 ring-1 ring-amber-400/35'
-                  : 'bg-white/6 hover:bg-white/10'
-              }`}
+              onClick={() => setActivePopover('video-eq')}
+              className="flex flex-col items-start gap-1 rounded-xl bg-white/6 p-2.5 text-left transition hover:bg-white/12"
             >
-              <Sparkles
-                className={`h-4 w-4 ${ambient.enabled ? 'text-amber-300' : 'text-white/50'}`}
-              />
-              <span className="text-[11px] font-semibold text-white">Ambiyans</span>
-              <span className="text-[10px] text-white/55">
-                {ambient.enabled ? '64×36 Açık' : 'Kapalı'}
-              </span>
+              <SlidersHorizontal className="h-4 w-4 text-amber-300" />
+              <span className="text-[11px] font-semibold text-white">Görüntü EQ</span>
+              <span className="text-[10px] text-white/55">Canlı FPS</span>
             </button>
 
             <div className="flex flex-col items-start gap-1 rounded-xl bg-white/6 p-2.5">
