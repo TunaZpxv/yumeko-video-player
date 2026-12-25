@@ -1,5 +1,15 @@
 import React, { useRef, useState } from 'react';
-import { Loader2, Lock, Pause, Play, RotateCcw, RotateCw, Sun, Unlock, Volume2 } from 'lucide-react';
+import {
+  Loader2,
+  Lock,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Sun,
+  Unlock,
+  Volume2,
+} from 'lucide-react';
 import { PLAYER_CONFIG } from '../../config/playerConfig';
 import type { PlayerViewMode } from '../../stores/playerStore';
 import { usePlayerStore } from '../../stores/playerStore';
@@ -10,6 +20,7 @@ interface WebVideoStageProps {
   viewMode: PlayerViewMode;
   hudVisible: boolean;
   isEmbedMode: boolean;
+  isMobileLayout: boolean;
   onTogglePlay: () => void;
   onToggleFullscreen: () => void;
   onSwipeDownToMini: () => void;
@@ -25,11 +36,17 @@ interface WebVideoStageProps {
 
 type GestureMode = 'pending' | 'brightness' | 'volume' | 'seek' | 'swipe-down';
 
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest('button, input, a, [role="slider"], [role="dialog"]'));
+}
+
 export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   videoRef,
   viewMode,
   hudVisible,
   isEmbedMode,
+  isMobileLayout,
   onTogglePlay,
   onToggleFullscreen,
   onSwipeDownToMini,
@@ -68,7 +85,6 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
     pointerId: number;
     startX: number;
     startY: number;
-    startTime: number;
     mode: GestureMode;
     startBrightness: number;
     startVolume: number;
@@ -88,6 +104,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   const longPressRef = useRef<number | null>(null);
   const isLongPressingRef = useRef(false);
   const rippleTimerRef = useRef<number | null>(null);
+  const lockHintTimerRef = useRef<number | null>(null);
 
   const isMini = viewMode === 'mini';
 
@@ -99,11 +116,12 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMini) return;
+    if (isMini || isInteractiveTarget(e.target)) return;
 
     if (isScreenLocked) {
       setLockHintVisible(true);
-      window.setTimeout(() => setLockHintVisible(false), 2400);
+      if (lockHintTimerRef.current !== null) window.clearTimeout(lockHintTimerRef.current);
+      lockHintTimerRef.current = window.setTimeout(() => setLockHintVisible(false), 2600);
       return;
     }
 
@@ -126,7 +144,6 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startTime: performance.now(),
       mode: 'pending',
       startBrightness: videoFilter.brightness,
       startVolume: volume,
@@ -209,7 +226,10 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
     const g = gestureRef.current;
     clearLongPress();
 
-    if (isMini || isScreenLocked) return;
+    if (isMini || isScreenLocked || isInteractiveTarget(e.target)) {
+      gestureRef.current = null;
+      return;
+    }
 
     if (isLongPressingRef.current) {
       isLongPressingRef.current = false;
@@ -244,7 +264,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
     const tapSide: 'left' | 'center' | 'right' =
-      relX < 0.36 ? 'left' : relX > 0.64 ? 'right' : 'center';
+      relX < 0.35 ? 'left' : relX > 0.65 ? 'right' : 'center';
 
     if (
       PLAYER_CONFIG.enableDoubleTapSeek &&
@@ -277,7 +297,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
     singleTapTimerRef.current = window.setTimeout(() => {
       onToggleHud();
       singleTapTimerRef.current = null;
-    }, PLAYER_CONFIG.enableDoubleTapSeek && tapSide !== 'center' ? 230 : 0);
+    }, PLAYER_CONFIG.enableDoubleTapSeek && tapSide !== 'center' ? 220 : 0);
   };
 
   const cssFilter = `brightness(${videoFilter.brightness}%) contrast(${videoFilter.contrast}%) saturate(${videoFilter.saturation}%)`;
@@ -291,9 +311,11 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
           : 'object-contain';
 
   const swipeScale = swipeDy > 0 ? Math.max(0.84, 1 - swipeDy / 850) : 1;
+  const showCenterControls = hasMedia && !isBuffering && !isMini && !isScreenLocked && (isMobileLayout ? (hudVisible || paused) : paused);
 
   return (
     <div
+      data-gesture-surface="true"
       style={
         swipeDy > 0
           ? {
@@ -313,13 +335,13 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
         setSwipeDy(0);
       }}
       onClick={(e) => {
-        if (isMini || isScreenLocked) return;
+        if (isMini || isScreenLocked || isInteractiveTarget(e.target)) return;
         if (e.detail === 1 && window.matchMedia('(pointer: fine)').matches) {
           onTogglePlay();
         }
       }}
       onDoubleClick={(e) => {
-        if (isMini || isScreenLocked) return;
+        if (isMini || isScreenLocked || isInteractiveTarget(e.target)) return;
         if (window.matchMedia('(pointer: fine)').matches) {
           e.stopPropagation();
           onToggleFullscreen();
@@ -334,6 +356,11 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
         style={{ filter: cssFilter }}
         className={`h-full w-full bg-black ${aspectClass}`}
       />
+
+      {/* YouTube-style Dark Scrim when HUD is visible */}
+      {hasMedia && hudVisible && !isScreenLocked && !isMini && (
+        <div className="pointer-events-none absolute inset-0 z-10 bg-black/40 transition-opacity duration-150" />
+      )}
 
       {/* Swipe-Down Hint Pill */}
       {swipeDy > 24 && (
@@ -353,7 +380,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       {gestureHud && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
           {gestureHud.kind === 'seek' ? (
-            <div className="yumeko-glass flex flex-col items-center rounded-2xl px-5 py-3 text-white shadow-2xl">
+            <div className="flex flex-col items-center rounded-2xl bg-[#1F1F1F]/95 px-5 py-3 text-white shadow-2xl">
               <span className="tabular-nums text-lg font-bold">
                 {formatTimestamp(gestureHud.targetSec)}
               </span>
@@ -363,7 +390,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
               </span>
             </div>
           ) : (
-            <div className="yumeko-glass flex flex-col items-center gap-2.5 rounded-2xl px-5 py-4 text-white shadow-2xl">
+            <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-[#1F1F1F]/95 px-5 py-4 text-white shadow-2xl">
               {gestureHud.kind === 'brightness' ? (
                 <Sun className="h-6 w-6 text-amber-300" />
               ) : (
@@ -398,37 +425,31 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       {/* Buffering Spinner */}
       {isBuffering && hasMedia && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-          <div className="yumeko-pill flex h-14 w-14 items-center justify-center rounded-full">
-            <Loader2 className="h-7 w-7 animate-spin text-[#FF2633]" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55">
+            <Loader2 className="h-7 w-7 animate-spin text-white" />
           </div>
         </div>
       )}
 
-      {/* Mobile Center Transport Controls (shown when HUD is visible OR paused) */}
-      {hasMedia && !isBuffering && !isMini && !isScreenLocked && (hudVisible || paused) && (
-        <div
-          className={`absolute inset-0 z-20 flex items-center justify-center gap-8 sm:gap-12 transition-opacity duration-150 ${
-            hudVisible || paused ? 'opacity-100' : 'pointer-events-none opacity-0'
-          }`}
-        >
-          {/* Mobile -10s */}
-          <button
-            type="button"
-            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye geri`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onWakeHud();
-              onSeekRelative(-PLAYER_CONFIG.seekStepSec);
-            }}
-            className={`yumeko-pill flex h-13 w-13 items-center justify-center rounded-full text-white transition active:scale-90 md:hidden ${
-              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            <RotateCcw className="h-6 w-6" />
-          </button>
+      {/* YouTube-Style Center Transport Controls (pointer-events-none wrapper, auto on buttons) */}
+      {showCenterControls && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-10 sm:gap-14">
+          {isMobileLayout && hudVisible && (
+            <button
+              type="button"
+              aria-label={`${PLAYER_CONFIG.seekStepSec} saniye geri`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onWakeHud();
+                onSeekRelative(-PLAYER_CONFIG.seekStepSec);
+              }}
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition active:scale-90"
+            >
+              <SkipBack className="h-6 w-6 fill-white" />
+            </button>
+          )}
 
-          {/* Center Play / Pause */}
           <button
             type="button"
             aria-label={paused ? 'Oynat' : 'Duraklat'}
@@ -438,9 +459,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
               onWakeHud();
               onTogglePlay();
             }}
-            className={`flex h-18 w-18 items-center justify-center rounded-full text-white shadow-[0_12px_40px_rgba(0,0,0,0.65)] ring-2 ring-white/25 transition active:scale-90 ${
-              paused ? 'bg-[#E50914]' : 'yumeko-pill md:hidden'
-            }`}
+            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition active:scale-90"
           >
             {paused ? (
               <Play className="ml-1 h-8 w-8 fill-white" />
@@ -449,28 +468,27 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
             )}
           </button>
 
-          {/* Mobile +10s */}
-          <button
-            type="button"
-            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye ileri`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onWakeHud();
-              onSeekRelative(PLAYER_CONFIG.seekStepSec);
-            }}
-            className={`yumeko-pill flex h-13 w-13 items-center justify-center rounded-full text-white transition active:scale-90 md:hidden ${
-              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            <RotateCw className="h-6 w-6" />
-          </button>
+          {isMobileLayout && hudVisible && (
+            <button
+              type="button"
+              aria-label={`${PLAYER_CONFIG.seekStepSec} saniye ileri`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onWakeHud();
+                onSeekRelative(PLAYER_CONFIG.seekStepSec);
+              }}
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition active:scale-90"
+            >
+              <SkipForward className="h-6 w-6 fill-white" />
+            </button>
+          )}
         </div>
       )}
 
       {/* Screen Lock Unlock Pill */}
       {isScreenLocked && lockHintVisible && (
-        <div className="absolute inset-x-0 bottom-8 z-40 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-8 z-40 flex justify-center">
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
@@ -479,7 +497,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
               setScreenLocked(false);
               onWakeHud();
             }}
-            className="yumeko-glass flex h-12 items-center gap-2.5 rounded-full px-5 text-sm font-semibold text-white shadow-2xl ring-1 ring-white/25 active:scale-95"
+            className="pointer-events-auto flex h-12 items-center gap-2.5 rounded-full bg-[#1F1F1F] px-5 text-sm font-semibold text-white shadow-2xl ring-1 ring-white/20 active:scale-95"
           >
             <Lock className="h-4 w-4 text-[#FF2633]" />
             <span>Ekran Kilitli — Kilidi Aç</span>
@@ -491,7 +509,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       {/* Secondary Subtitle (Top) */}
       {!isMini && secondarySubLines.length > 0 && (
         <div className="pointer-events-none absolute inset-x-4 top-16 z-20 flex justify-center">
-          <div className="max-w-3xl rounded-lg bg-black/60 px-3.5 py-1.5 text-center text-sm font-medium text-[#F5F5F7]/90 backdrop-blur-md sm:text-base">
+          <div className="max-w-3xl rounded-lg bg-black/65 px-3.5 py-1.5 text-center text-sm font-medium text-[#F5F5F7]/90 sm:text-base">
             {secondarySubLines.map((line, i) => (
               <div key={i} className="whitespace-pre-line">
                 {line}
@@ -503,9 +521,9 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
 
       {/* Primary Subtitle (Bottom) */}
       {!isMini && primarySubLines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-22 z-20 flex justify-center sm:bottom-24">
+        <div className="pointer-events-none absolute inset-x-4 bottom-20 z-20 flex justify-center sm:bottom-24">
           <div
-            className="max-w-4xl rounded-lg bg-black/65 px-4 py-1.5 text-center font-semibold tracking-tight text-white shadow-lg"
+            className="max-w-4xl rounded-lg bg-black/70 px-4 py-1.5 text-center font-semibold tracking-tight text-white shadow-lg"
             style={{
               fontSize: 'clamp(14px, 2vw, 28px)',
               textShadow: '0 2px 10px rgba(0,0,0,0.9)',
@@ -523,7 +541,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       {/* Touch Double-Tap ±10s Cumulative Visual Ripple */}
       {!isMini && ripple && (
         <div
-          className={`pointer-events-none absolute inset-y-0 z-20 flex w-2/5 items-center justify-center bg-white/12 backdrop-blur-[2px] animate-pulse-fade ${
+          className={`pointer-events-none absolute inset-y-0 z-20 flex w-2/5 items-center justify-center bg-white/12 animate-pulse-fade ${
             ripple.side === 'left' ? 'left-0 rounded-r-full' : 'right-0 rounded-l-full'
           }`}
         >

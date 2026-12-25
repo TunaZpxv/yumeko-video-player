@@ -56,7 +56,8 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
     <>
       {/* Backdrop click catcher */}
       <div
-        className="fixed inset-0 z-30 bg-black/30 md:bg-transparent"
+        className="fixed inset-0 z-40 bg-black/55"
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setActivePopover('none')}
       />
 
@@ -88,7 +89,8 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
       <div
         role="dialog"
         aria-label="Ses ve Altyazılar"
-        className="yumeko-glass fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] rounded-t-2xl p-4 pb-[max(16px,env(safe-area-inset-bottom))] animate-sheet-up md:absolute md:inset-x-auto md:right-6 md:bottom-24 md:w-[576px] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-5 md:origin-bottom-right md:animate-pop-in"
+        onPointerDown={(e) => e.stopPropagation()}
+        className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[82dvh] w-full max-w-lg rounded-t-3xl bg-[#1F1F1F] p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl ring-1 ring-white/10 animate-sheet-up md:inset-x-auto md:right-6 md:bottom-24 md:w-[576px] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-5 md:origin-bottom-right md:animate-pop-in"
       >
         {/* Mobile Handle & Tabs */}
         <div className="mb-3 flex items-center justify-between md:hidden">

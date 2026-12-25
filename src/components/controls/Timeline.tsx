@@ -224,7 +224,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       {/* Bar Track */}
       <div
         ref={trackRef}
-        className="relative h-1.5 w-full overflow-visible rounded-full bg-white/20 transition-[height] duration-150 group-hover:h-2"
+        className="relative h-1 w-full overflow-visible rounded-full bg-white/30 transition-[height] duration-150 group-hover:h-1.5"
       >
         {/* Buffered Track */}
         {bufferedPct > 0 && (

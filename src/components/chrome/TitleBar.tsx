@@ -3,8 +3,8 @@ import {
   Activity,
   ArrowLeft,
   Captions,
+  ChevronLeft,
   Keyboard,
-  Lock,
   Settings,
 } from 'lucide-react';
 import { PLAYER_CONFIG } from '../../config/playerConfig';
@@ -13,21 +13,22 @@ import { usePlayerStore } from '../../stores/playerStore';
 interface TitleBarProps {
   visible: boolean;
   isEmbedMode: boolean;
+  isMobileLayout: boolean;
   onBackToHome: () => void;
-  onLockScreen: () => void;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({
   visible,
   isEmbedMode,
+  isMobileLayout,
   onBackToHome,
-  onLockScreen,
 }) => {
   const hasMedia = usePlayerStore((s) => s.hasMedia);
   const viewMode = usePlayerStore((s) => s.viewMode);
   const mediaTitle = usePlayerStore((s) => s.mediaTitle);
   const videoWidth = usePlayerStore((s) => s.videoWidth);
   const videoHeight = usePlayerStore((s) => s.videoHeight);
+  const sid = usePlayerStore((s) => s.sid);
   const showStatsForNerds = usePlayerStore((s) => s.showStatsForNerds);
   const toggleStatsForNerds = usePlayerStore((s) => s.toggleStatsForNerds);
   const activePopover = usePlayerStore((s) => s.activePopover);
@@ -35,8 +36,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
   if (!PLAYER_CONFIG.showTitleBar) return null;
 
-  const isOverlayPlayer = hasMedia && (viewMode === 'fullscreen' || isEmbedMode);
-  const showBrandHeader = !hasMedia || (!isEmbedMode && viewMode !== 'fullscreen');
+  const isOverlayPlayer = hasMedia && (viewMode === 'fullscreen' || isEmbedMode || isMobileLayout);
+  const showBrandHeader = !hasMedia || (!isEmbedMode && viewMode !== 'fullscreen' && !isMobileLayout);
 
   const resBadge =
     videoHeight >= 2160
@@ -49,35 +50,36 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
   return (
     <header
+      onPointerDown={(e) => e.stopPropagation()}
       className={`${
         isOverlayPlayer
           ? 'scrim-top absolute inset-x-0 top-0 z-30 pb-10'
           : 'sticky top-0 z-30 border-b border-white/8 bg-[#050507]/85 py-2.5 backdrop-blur-xl'
-      } pointer-events-auto flex items-center justify-between gap-3 px-3 pt-[max(12px,env(safe-area-inset-top))] transition-all sm:px-6 ${
+      } pointer-events-auto flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] transition-opacity sm:px-6 ${
         visible || !isOverlayPlayer
-          ? 'translate-y-0 opacity-100 duration-150 ease-[cubic-bezier(0.2,0,0,1)]'
-          : 'pointer-events-none -translate-y-2 opacity-0 duration-[450ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
+          ? 'opacity-100 duration-150'
+          : 'pointer-events-none opacity-0 duration-300'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {isOverlayPlayer ? (
           <>
             <button
               type="button"
               onClick={onBackToHome}
               aria-label="Geri"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/12 text-white transition hover:bg-white/22 active:scale-95"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition active:scale-90 active:bg-white/15"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ChevronLeft className="h-6 w-6" />
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 pr-2">
               <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
                 {mediaTitle}
               </h1>
               {resBadge && (
-                <span className="font-mono-badge mt-0.5 inline-block rounded bg-white/12 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
-                  {resBadge}
-                </span>
+                <div className="truncate text-[11px] font-medium text-white/70">
+                  {resBadge} • Yumeko Player
+                </div>
               )}
             </div>
           </>
@@ -106,32 +108,22 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       </div>
 
       {/* Right Actions */}
-      <div className="flex shrink-0 items-center gap-2">
-        {/* Mobile Player Quick Actions (44x44 spacious pills) */}
-        {hasMedia && (
-          <div className="flex items-center gap-2 md:hidden">
-            {PLAYER_CONFIG.showScreenLock && (
-              <button
-                type="button"
-                onClick={onLockScreen}
-                aria-label="Ekranı Kilitle"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-white active:scale-95 active:bg-white/22"
-              >
-                <Lock className="h-[18px] w-[18px]" />
-              </button>
-            )}
+      <div className="flex shrink-0 items-center gap-1">
+        {/* Clean YouTube Mobile Top Icons: CC + Settings */}
+        {hasMedia && isMobileLayout && (
+          <>
             {PLAYER_CONFIG.showAudioSubtitles && (
               <button
                 type="button"
                 onClick={() =>
                   setActivePopover(activePopover === 'audio-sub' ? 'none' : 'audio-sub')
                 }
-                aria-label="Ses ve Altyazılar"
-                className={`flex h-11 w-11 items-center justify-center rounded-full text-white active:scale-95 ${
-                  activePopover === 'audio-sub' ? 'bg-[#E50914]' : 'bg-white/12'
-                }`}
+                aria-label="Altyazılar ve Ses"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-white transition active:scale-90 active:bg-white/15"
               >
-                <Captions className="h-5 w-5" />
+                <Captions
+                  className={`h-6 w-6 ${sid !== null ? 'text-white' : 'text-white/80'}`}
+                />
               </button>
             )}
             <button
@@ -140,13 +132,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                 setActivePopover(activePopover === 'settings' ? 'none' : 'settings')
               }
               aria-label="Ayarlar"
-              className={`flex h-11 w-11 items-center justify-center rounded-full text-white active:scale-95 ${
-                activePopover === 'settings' ? 'bg-[#E50914]' : 'bg-white/12'
-              }`}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition active:scale-90 active:bg-white/15"
             >
-              <Settings className="h-5 w-5" />
+              <Settings className="h-6 w-6 text-white/95" />
             </button>
-          </div>
+          </>
         )}
 
         {PLAYER_CONFIG.enableStatsForNerds && hasMedia && showBrandHeader && (
@@ -165,7 +155,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           </button>
         )}
 
-        {PLAYER_CONFIG.enableShortcutsButton && (
+        {PLAYER_CONFIG.enableShortcutsButton && !isMobileLayout && (
           <button
             type="button"
             onClick={() => setActivePopover('shortcuts')}

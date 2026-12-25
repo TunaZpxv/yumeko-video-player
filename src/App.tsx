@@ -22,6 +22,7 @@ import { WebVideoStage } from './components/stage/WebVideoStage';
 import { createPlayerEngine } from './engines';
 import type { PlayerEngine } from './engines/types';
 import { useIdleHide } from './hooks/useIdleHide';
+import { useIsMobileLayout } from './hooks/useIsMobileLayout';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePlayerStore } from './stores/playerStore';
 
@@ -74,6 +75,7 @@ export function App() {
 
   const isFullscreen = viewMode === 'fullscreen';
   const isMini = viewMode === 'mini';
+  const isMobileLayout = useIsMobileLayout();
 
   // Apply configured accent color to CSS custom properties
   useEffect(() => {
@@ -408,7 +410,7 @@ export function App() {
     ? 'pointer-events-none fixed inset-0 -z-10 opacity-0'
     : isMini
       ? `fixed z-40 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl shadow-[0_28px_80px_rgba(0,0,0,0.88)] ring-1 ring-white/25 transition-[width,height] duration-200 ${miniDimsClass}`
-      : isFullscreen || embedMode
+      : isFullscreen || embedMode || isMobileLayout
         ? 'fixed inset-0 z-30 bg-black'
         : 'relative mx-auto mt-0 w-full max-w-[1180px] aspect-video overflow-hidden sm:mt-3 sm:rounded-2xl bg-black shadow-[0_24px_70px_rgba(0,0,0,0.8)] ring-1 ring-white/12';
 
@@ -443,20 +445,17 @@ export function App() {
         }
       }}
       className={`relative h-full w-full bg-[#050507] ${
-        isFullscreen || embedMode
+        isFullscreen || embedMode || (hasMedia && isMobileLayout)
           ? 'overflow-hidden'
           : 'yumeko-scroll overflow-y-auto overflow-x-hidden'
       } ${hasMedia && (isFullscreen || embedMode) && isIdle ? 'cursor-none' : 'cursor-default'}`}
     >
-      {!isScreenLocked && (!hasMedia || (!isFullscreen && !embedMode)) && (
+      {!isScreenLocked && (!hasMedia || (!isFullscreen && !embedMode && !isMobileLayout)) && (
         <TitleBar
           visible={!isIdle}
           isEmbedMode={embedMode}
+          isMobileLayout={isMobileLayout}
           onBackToHome={handleBack}
-          onLockScreen={() => {
-            setScreenLocked(true);
-            usePlayerStore.getState().triggerPulse('lock', 'Ekran Kilitlendi');
-          }}
         />
       )}
 
@@ -469,15 +468,12 @@ export function App() {
         }
         className={stageWrapperClass}
       >
-        {hasMedia && (isFullscreen || embedMode) && !isMini && !isScreenLocked && (
+        {hasMedia && (isFullscreen || embedMode || isMobileLayout) && !isMini && !isScreenLocked && (
           <TitleBar
             visible={!isIdle}
             isEmbedMode={embedMode}
+            isMobileLayout={isMobileLayout}
             onBackToHome={handleBack}
-            onLockScreen={() => {
-              setScreenLocked(true);
-              usePlayerStore.getState().triggerPulse('lock', 'Ekran Kilitlendi');
-            }}
           />
         )}
 
@@ -486,6 +482,7 @@ export function App() {
           viewMode={viewMode}
           hudVisible={!isIdle}
           isEmbedMode={embedMode}
+          isMobileLayout={isMobileLayout}
           onTogglePlay={handleTogglePlay}
           onToggleFullscreen={() => void handleToggleFullscreen()}
           onSwipeDownToMini={() => void handleMinimizeToDock()}
@@ -542,6 +539,7 @@ export function App() {
 
             <ControlBar
               visible={!isIdle}
+              isMobileLayout={isMobileLayout}
               videoRef={videoRef}
               positionRef={positionRef}
               lastTelemetryTsRef={lastTelemetryTsRef}
@@ -588,7 +586,39 @@ export function App() {
 
             {PLAYER_CONFIG.enableVideoEq && <VideoEqPopover />}
 
-            <SettingsSheet onToggleNightMode={handleToggleNightMode} />
+            <SettingsSheet
+              onSelectQuality={(id) => {
+                void engineRef.current?.setQuality?.(id);
+              }}
+              onSelectSpeed={(s) => {
+                void engineRef.current?.setSpeed(s);
+                usePlayerStore.getState().applyTelemetry({ speed: s });
+              }}
+              onSelectAudio={(id) => {
+                void engineRef.current?.setAudioTrack(id);
+                usePlayerStore.getState().applyTelemetry({ aid: id });
+              }}
+              onSelectSubtitle={(id) => {
+                void engineRef.current?.setSubtitleTrack(id);
+                usePlayerStore.getState().applyTelemetry({ sid: id });
+              }}
+              onSubDelayDelta={(d) => {
+                const next = subDelaySec + d;
+                void engineRef.current?.setSubtitleDelay(next);
+                usePlayerStore.getState().applyTelemetry({ subDelaySec: next });
+              }}
+              onResetSubDelay={() => {
+                void engineRef.current?.setSubtitleDelay(0);
+                usePlayerStore.getState().applyTelemetry({ subDelaySec: 0 });
+              }}
+              onUploadExternalAudio={(f) => void handleUploadExternalAudio(f)}
+              onUploadExternalSubtitle={(f) => void handleUploadExternalSubtitle(f)}
+              onToggleNightMode={handleToggleNightMode}
+              onLockScreen={() => {
+                setScreenLocked(true);
+                usePlayerStore.getState().triggerPulse('lock', 'Ekran Kilitlendi');
+              }}
+            />
 
             <QualityPopover
               onSelectQuality={(id) => {
@@ -610,8 +640,8 @@ export function App() {
         )}
       </div>
 
-      {/* Inline Small-Screen Metadata + Chapters Bar (hidden in embedMode) */}
-      {hasMedia && !embedMode && viewMode === 'inline' && (
+      {/* Inline Small-Screen Metadata + Chapters Bar (hidden in embedMode & mobile) */}
+      {hasMedia && !embedMode && !isMobileLayout && viewMode === 'inline' && (
         <section className="mx-auto mt-4 max-w-[1180px] px-4 pb-6 sm:px-2">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
