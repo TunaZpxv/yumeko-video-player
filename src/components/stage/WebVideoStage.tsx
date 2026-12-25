@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Play } from 'lucide-react';
 import type { PlayerViewMode } from '../../stores/playerStore';
 import { usePlayerStore } from '../../stores/playerStore';
 
@@ -31,6 +31,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   const primarySubLines = usePlayerStore((s) => s.primarySubLines);
   const secondarySubLines = usePlayerStore((s) => s.secondarySubLines);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
+  const paused = usePlayerStore((s) => s.paused);
   const videoFilter = usePlayerStore((s) => s.videoFilter);
   const hasMedia = usePlayerStore((s) => s.hasMedia);
 
@@ -203,6 +204,24 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
             <Loader2 className="h-6 w-6 animate-spin text-[#FF2633]" />
           </div>
         </div>
+      )}
+
+      {/* Prominent Center Play Button when Paused (ensures 1-tap start on touch/WebView) */}
+      {hasMedia && paused && !isBuffering && !isMini && (
+        <button
+          type="button"
+          aria-label="Oynat"
+          onClick={(e) => {
+            e.stopPropagation();
+            onWakeHud();
+            onTogglePlay();
+          }}
+          className="absolute inset-0 z-20 flex items-center justify-center bg-black/20 transition hover:bg-black/30"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E50914] text-white shadow-[0_12px_40px_rgba(229,9,20,0.65)] ring-2 ring-white/25 transition active:scale-95 sm:h-20 sm:w-20">
+            <Play className="ml-1 h-8 w-8 fill-white sm:h-9 sm:w-9" />
+          </span>
+        </button>
       )}
 
       {/* Secondary Subtitle (Top) */}

@@ -285,8 +285,19 @@ export class WebMediaEngine implements PlayerEngine {
         void this.video.play().catch(() => {});
         return;
       }
+      const code = this.video.error?.code;
+      const codeLabel =
+        code === 1
+          ? 'ABORTED'
+          : code === 2
+            ? 'NETWORK'
+            : code === 3
+              ? 'DECODE'
+              : code === 4
+                ? 'SRC_NOT_SUPPORTED'
+                : 'UNKNOWN';
       this.callbacks.onTelemetry({ buffering: false, paused: true });
-      this.callbacks.onToast?.('Video akışı yüklenemedi veya format tarayıcıda desteklenmiyor');
+      this.callbacks.onToast?.(`Video oynatılamadı (${codeLabel})`);
     };
 
     video.addEventListener('timeupdate', onTimeUpdate);

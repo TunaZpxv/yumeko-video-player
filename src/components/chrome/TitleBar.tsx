@@ -98,7 +98,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               </button>
             )}
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="Yumeko Logo"
               className="h-7 w-7 rounded-lg object-cover ring-1 ring-white/20 shadow-[0_0_16px_rgba(229,9,20,0.45)]"
             />
