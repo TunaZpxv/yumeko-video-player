@@ -105,8 +105,12 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      onMouseEnter={() => onHoverControls(true)}
-      onMouseLeave={() => onHoverControls(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') onHoverControls(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') onHoverControls(false);
+      }}
       className={`scrim-bottom pointer-events-auto absolute inset-x-0 bottom-0 z-30 px-4 pt-12 pb-[max(12px,env(safe-area-inset-bottom))] transition-opacity sm:px-6 sm:pb-4 ${
         visible
           ? 'opacity-100 duration-150'

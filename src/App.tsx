@@ -431,7 +431,11 @@ export function App() {
   return (
     <div
       ref={stageContainerRef}
-      onMouseMove={wake}
+      onMouseMove={(e) => {
+        // Only wake HUD from real mouse movement, never synthetic touch events
+        if (!isMobileLayout && e.movementX === 0 && e.movementY === 0) return;
+        if (!isMobileLayout) wake();
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragOver(true);

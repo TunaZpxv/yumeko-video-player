@@ -116,7 +116,15 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMini || isInteractiveTarget(e.target)) return;
+    if (isMini || isInteractiveTarget(e.target)) {
+      if (singleTapTimerRef.current !== null) {
+        window.clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
+      }
+      gestureRef.current = null;
+      clearLongPress();
+      return;
+    }
 
     if (isScreenLocked) {
       setLockHintVisible(true);
@@ -330,18 +338,22 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={() => {
         clearLongPress();
+        if (singleTapTimerRef.current !== null) {
+          window.clearTimeout(singleTapTimerRef.current);
+          singleTapTimerRef.current = null;
+        }
         gestureRef.current = null;
         setGestureHud(null);
         setSwipeDy(0);
       }}
       onClick={(e) => {
-        if (isMini || isScreenLocked || isInteractiveTarget(e.target)) return;
+        if (isMini || isScreenLocked || isInteractiveTarget(e.target) || isMobileLayout) return;
         if (e.detail === 1 && window.matchMedia('(pointer: fine)').matches) {
           onTogglePlay();
         }
       }}
       onDoubleClick={(e) => {
-        if (isMini || isScreenLocked || isInteractiveTarget(e.target)) return;
+        if (isMini || isScreenLocked || isInteractiveTarget(e.target) || isMobileLayout) return;
         if (window.matchMedia('(pointer: fine)').matches) {
           e.stopPropagation();
           onToggleFullscreen();
