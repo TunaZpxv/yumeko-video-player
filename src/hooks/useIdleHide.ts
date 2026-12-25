@@ -12,7 +12,7 @@ export function useIdleHide({
   enabled,
   isPlaying,
   suspendHide,
-  timeoutMs = 3000,
+  timeoutMs = 3200,
   onIdleChange,
 }: UseIdleHideOptions) {
   const [isIdle, setIsIdle] = useState(false);
@@ -34,6 +34,19 @@ export function useIdleHide({
     }, timeoutMs);
   }, [clearTimer, enabled, isPlaying, suspendHide, timeoutMs]);
 
+  const toggleIdle = useCallback(() => {
+    setIsIdle((prev) => {
+      const next = !prev;
+      clearTimer();
+      if (!next && enabled && isPlaying && !suspendHide) {
+        timerRef.current = window.setTimeout(() => {
+          setIsIdle(true);
+        }, timeoutMs);
+      }
+      return next;
+    });
+  }, [clearTimer, enabled, isPlaying, suspendHide, timeoutMs]);
+
   useEffect(() => {
     if (!enabled || !isPlaying || suspendHide) {
       clearTimer();
@@ -50,5 +63,5 @@ export function useIdleHide({
     onIdleChange?.(isIdle);
   }, [isIdle, onIdleChange]);
 
-  return { isIdle, wake };
+  return { isIdle, wake, toggleIdle };
 }

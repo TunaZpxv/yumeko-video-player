@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { Check, Keyboard, Link2, Play, X } from 'lucide-react';
+import {
+  Captions,
+  Check,
+  ChevronRight,
+  Gauge,
+  Keyboard,
+  Link2,
+  Maximize2,
+  Moon,
+  Play,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { PLAYER_CONFIG } from '../../config/playerConfig';
 import { usePlayerStore } from '../../stores/playerStore';
 
 const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
@@ -35,7 +48,7 @@ export const SpeedPopover: React.FC<{ onSelectSpeed: (s: number) => void }> = ({
                   onSelectSpeed(opt);
                   setActivePopover('none');
                 }}
-                className={`tabular-nums flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                className={`tabular-nums flex min-h-[44px] items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold transition sm:min-h-[36px] sm:justify-between ${
                   active
                     ? 'bg-white/16 text-white'
                     : 'text-white/70 hover:bg-white/10 hover:text-white'
@@ -90,17 +103,143 @@ export const QualityPopover: React.FC<{ onSelectQuality: (id: string) => void }>
                   onSelectQuality(q.id);
                   setActivePopover('none');
                 }}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                className={`flex min-h-[46px] w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition sm:min-h-[38px] sm:text-xs ${
                   active
                     ? 'bg-white/16 text-white'
                     : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <span>{q.label}</span>
-                {active && <Check className="h-3.5 w-3.5 text-[#FF2633]" />}
+                {active && <Check className="h-4 w-4 text-[#FF2633]" />}
               </button>
             );
           })}
+        </div>
+      </div>
+    </>
+  );
+};
+
+export const SettingsSheet: React.FC<{ onToggleNightMode: () => void }> = ({
+  onToggleNightMode,
+}) => {
+  const activePopover = usePlayerStore((s) => s.activePopover);
+  const setActivePopover = usePlayerStore((s) => s.setActivePopover);
+  const effectiveQualityLabel = usePlayerStore((s) => s.effectiveQualityLabel);
+  const speed = usePlayerStore((s) => s.speed);
+  const nightMode = usePlayerStore((s) => s.nightMode);
+  const videoFilter = usePlayerStore((s) => s.videoFilter);
+  const setVideoFilter = usePlayerStore((s) => s.setVideoFilter);
+
+  if (activePopover !== 'settings') return null;
+
+  return (
+    <>
+      <div className="fixed inset-0 z-30 bg-black/45" onClick={() => setActivePopover('none')} />
+      <div
+        role="dialog"
+        aria-label="Oynatıcı Ayarları"
+        className="yumeko-glass fixed inset-x-0 bottom-0 z-40 rounded-t-3xl p-4 pb-[max(20px,env(safe-area-inset-bottom))] animate-sheet-up md:inset-x-auto md:right-6 md:bottom-24 md:w-80 md:rounded-2xl md:animate-pop-in"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 md:hidden" />
+        <div className="mb-3 flex items-center justify-between px-1">
+          <span className="text-xs font-semibold tracking-wider text-white/60 uppercase">
+            Oynatıcı Ayarları
+          </span>
+          <button
+            type="button"
+            onClick={() => setActivePopover('none')}
+            aria-label="Kapat"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {PLAYER_CONFIG.showQualitySelector && (
+            <button
+              type="button"
+              onClick={() => setActivePopover('quality')}
+              className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-white/6 px-4 py-2.5 text-left transition active:bg-white/14"
+            >
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-4 w-4 text-[#FF2633]" />
+                <span className="text-sm font-medium text-white">Kalite</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/65">
+                <span>{effectiveQualityLabel}</span>
+                <ChevronRight className="h-4 w-4" />
+              </div>
+            </button>
+          )}
+
+          {PLAYER_CONFIG.showSpeedSelector && (
+            <button
+              type="button"
+              onClick={() => setActivePopover('speed')}
+              className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-white/6 px-4 py-2.5 text-left transition active:bg-white/14"
+            >
+              <div className="flex items-center gap-3">
+                <Gauge className="h-4 w-4 text-white/80" />
+                <span className="text-sm font-medium text-white">Oynatma Hızı</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/65">
+                <span>{speed}x</span>
+                <ChevronRight className="h-4 w-4" />
+              </div>
+            </button>
+          )}
+
+          {PLAYER_CONFIG.showAudioSubtitles && (
+            <button
+              type="button"
+              onClick={() => setActivePopover('audio-sub')}
+              className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-white/6 px-4 py-2.5 text-left transition active:bg-white/14"
+            >
+              <div className="flex items-center gap-3">
+                <Captions className="h-4 w-4 text-white/80" />
+                <span className="text-sm font-medium text-white">Ses / Dublaj ve Altyazı</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-white/65" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleNightMode}
+            className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-white/6 px-4 py-2.5 text-left transition active:bg-white/14"
+          >
+            <div className="flex items-center gap-3">
+              <Moon className={`h-4 w-4 ${nightMode ? 'text-indigo-300' : 'text-white/80'}`} />
+              <span className="text-sm font-medium text-white">Gece Modu (Diyalog)</span>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                nightMode ? 'bg-indigo-400 text-black' : 'bg-white/12 text-white/65'
+              }`}
+            >
+              {nightMode ? 'AÇIK' : 'KAPALI'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setVideoFilter({
+                aspectMode: videoFilter.aspectMode === 'contain' ? 'cover' : 'contain',
+              })
+            }
+            className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-white/6 px-4 py-2.5 text-left transition active:bg-white/14"
+          >
+            <div className="flex items-center gap-3">
+              <Maximize2 className="h-4 w-4 text-white/80" />
+              <span className="text-sm font-medium text-white">Görüntü Oranı</span>
+            </div>
+            <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+              {videoFilter.aspectMode === 'cover' ? 'Doldur (Zoom)' : 'Sığdır'}
+            </span>
+          </button>
         </div>
       </div>
     </>

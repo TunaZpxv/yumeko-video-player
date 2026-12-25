@@ -17,6 +17,7 @@ export type ActivePopover =
   | 'playlist'
   | 'video-eq'
   | 'quality'
+  | 'settings'
   | 'chapters'
   | 'shortcuts'
   | 'url';
@@ -38,7 +39,9 @@ export interface StatusPulse {
     | 'speed'
     | 'camera'
     | 'mini'
-    | 'fullscreen';
+    | 'fullscreen'
+    | 'lock'
+    | 'brightness';
   label: string;
 }
 
@@ -81,6 +84,7 @@ interface PlayerUiState {
   nightMode: boolean;
   isFullscreen: boolean;
   isPip: boolean;
+  isScreenLocked: boolean;
   viewMode: PlayerViewMode;
   miniPlayerSize: MiniPlayerSize;
   showStatsForNerds: boolean;
@@ -131,6 +135,7 @@ interface PlayerUiState {
   setNightMode: (enabled: boolean) => void;
   setFullscreen: (fs: boolean) => void;
   setPip: (pip: boolean) => void;
+  setScreenLocked: (locked: boolean) => void;
   setViewMode: (mode: PlayerViewMode) => void;
   cycleMiniPlayerSize: () => void;
   toggleStatsForNerds: () => void;
@@ -178,6 +183,7 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   nightMode: false,
   isFullscreen: false,
   isPip: false,
+  isScreenLocked: false,
   viewMode: 'inline',
   miniPlayerSize: 'md',
   showStatsForNerds: false,
@@ -302,6 +308,11 @@ export const usePlayerStore = create<PlayerUiState>((set) => ({
   setNightMode: (nightMode) => set({ nightMode }),
   setFullscreen: (isFullscreen) => set({ isFullscreen }),
   setPip: (isPip) => set({ isPip }),
+  setScreenLocked: (isScreenLocked) =>
+    set((s) => ({
+      isScreenLocked,
+      activePopover: isScreenLocked ? 'none' : s.activePopover,
+    })),
   setViewMode: (viewMode) =>
     set((s) => ({
       viewMode,

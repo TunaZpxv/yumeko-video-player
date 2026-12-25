@@ -1,137 +1,283 @@
 import React, { useRef, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Lock, Pause, Play, RotateCcw, RotateCw, Sun, Unlock, Volume2 } from 'lucide-react';
+import { PLAYER_CONFIG } from '../../config/playerConfig';
 import type { PlayerViewMode } from '../../stores/playerStore';
 import { usePlayerStore } from '../../stores/playerStore';
+import { formatTimestamp } from '../../utils/time';
 
 interface WebVideoStageProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  isNativeMpv: boolean;
   viewMode: PlayerViewMode;
+  hudVisible: boolean;
+  isEmbedMode: boolean;
   onTogglePlay: () => void;
   onToggleFullscreen: () => void;
   onSwipeDownToMini: () => void;
+  onSeek: (sec: number) => void;
   onSeekRelative: (deltaSec: number) => void;
+  onVolumeChange: (v: number) => void;
+  onBrightnessChange: (b: number) => void;
   onHold2xStart: () => void;
   onHold2xEnd: () => void;
   onWakeHud: () => void;
+  onToggleHud: () => void;
 }
+
+type GestureMode = 'pending' | 'brightness' | 'volume' | 'seek' | 'swipe-down';
 
 export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   videoRef,
-  isNativeMpv,
   viewMode,
+  hudVisible,
+  isEmbedMode,
   onTogglePlay,
   onToggleFullscreen,
   onSwipeDownToMini,
+  onSeek,
   onSeekRelative,
+  onVolumeChange,
+  onBrightnessChange,
   onHold2xStart,
   onHold2xEnd,
   onWakeHud,
+  onToggleHud,
 }) => {
   const primarySubLines = usePlayerStore((s) => s.primarySubLines);
   const secondarySubLines = usePlayerStore((s) => s.secondarySubLines);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const paused = usePlayerStore((s) => s.paused);
+  const durationSec = usePlayerStore((s) => s.durationSec);
+  const volume = usePlayerStore((s) => s.volume);
   const videoFilter = usePlayerStore((s) => s.videoFilter);
   const hasMedia = usePlayerStore((s) => s.hasMedia);
+  const isScreenLocked = usePlayerStore((s) => s.isScreenLocked);
+  const setScreenLocked = usePlayerStore((s) => s.setScreenLocked);
+  const isHold2x = usePlayerStore((s) => s.isHold2x);
 
-  const [rippleSide, setRippleSide] = useState<'left' | 'right' | null>(null);
+  const [ripple, setRipple] = useState<{ side: 'left' | 'right'; totalSec: number } | null>(null);
+  const [gestureHud, setGestureHud] = useState<
+    | { kind: 'brightness'; value: number }
+    | { kind: 'volume'; value: number }
+    | { kind: 'seek'; targetSec: number; deltaSec: number }
+    | null
+  >(null);
   const [swipeDy, setSwipeDy] = useState(0);
-  const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
-  const swipeTriggeredRef = useRef(false);
+  const [lockHintVisible, setLockHintVisible] = useState(false);
 
-  const lastTapRef = useRef<{ time: number; side: 'left' | 'center' | 'right' }>({
-    time: 0,
-    side: 'center',
+  const gestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    mode: GestureMode;
+    startBrightness: number;
+    startVolume: number;
+    startVideoSec: number;
+    targetSeekSec: number;
+    side: 'left' | 'right';
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const singleTapTimerRef = useRef<number | null>(null);
+  const doubleTapAccRef = useRef<{ side: 'left' | 'right'; count: number; lastAt: number }>({
+    side: 'left',
+    count: 0,
+    lastAt: 0,
   });
   const longPressRef = useRef<number | null>(null);
   const isLongPressingRef = useRef(false);
+  const rippleTimerRef = useRef<number | null>(null);
 
   const isMini = viewMode === 'mini';
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMini) return;
-    onWakeHud();
-    swipeTriggeredRef.current = false;
-
-    if (viewMode === 'inline') {
-      swipeStartRef.current = { x: e.clientX, y: e.clientY, active: false };
-    }
-
-    if (e.pointerType === 'touch') {
-      isLongPressingRef.current = false;
-      longPressRef.current = window.setTimeout(() => {
-        if (!swipeStartRef.current?.active) {
-          isLongPressingRef.current = true;
-          onHold2xStart();
-        }
-      }, 340);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (viewMode !== 'inline' || !swipeStartRef.current) return;
-    const dx = e.clientX - swipeStartRef.current.x;
-    const dy = e.clientY - swipeStartRef.current.y;
-
-    if (!swipeStartRef.current.active && dy > 18 && dy > Math.abs(dx) * 1.25) {
-      swipeStartRef.current.active = true;
-      if (longPressRef.current !== null) {
-        window.clearTimeout(longPressRef.current);
-        longPressRef.current = null;
-      }
-    }
-
-    if (swipeStartRef.current.active) {
-      setSwipeDy(Math.max(0, Math.min(200, dy)));
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMini) return;
-
-    if (swipeStartRef.current?.active) {
-      const committed = swipeDy > 70;
-      swipeStartRef.current = null;
-      setSwipeDy(0);
-      if (committed) {
-        swipeTriggeredRef.current = true;
-        onSwipeDownToMini();
-      }
-      return;
-    }
-    swipeStartRef.current = null;
-    setSwipeDy(0);
-
+  const clearLongPress = () => {
     if (longPressRef.current !== null) {
       window.clearTimeout(longPressRef.current);
       longPressRef.current = null;
     }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isMini) return;
+
+    if (isScreenLocked) {
+      setLockHintVisible(true);
+      window.setTimeout(() => setLockHintVisible(false), 2400);
+      return;
+    }
+
+    if (e.pointerType !== 'touch') {
+      onWakeHud();
+      return;
+    }
+
+    if (!PLAYER_CONFIG.enableTouchGestures) {
+      onToggleHud();
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const side: 'left' | 'right' = relX < 0.5 ? 'left' : 'right';
+    const currentSec = videoRef.current?.currentTime ?? 0;
+
+    gestureRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      mode: 'pending',
+      startBrightness: videoFilter.brightness,
+      startVolume: volume,
+      startVideoSec: currentSec,
+      targetSeekSec: currentSec,
+      side,
+      width: rect.width,
+      height: rect.height,
+    };
+
+    if (PLAYER_CONFIG.enableLongPress2x) {
+      isLongPressingRef.current = false;
+      clearLongPress();
+      longPressRef.current = window.setTimeout(() => {
+        if (gestureRef.current?.mode === 'pending') {
+          isLongPressingRef.current = true;
+          onHold2xStart();
+        }
+      }, 350);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (isMini || isScreenLocked || !g || e.pointerId !== g.pointerId || isLongPressingRef.current) {
+      return;
+    }
+
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+
+    if (g.mode === 'pending') {
+      if (absDx < 16 && absDy < 16) return;
+      clearLongPress();
+
+      if (absDx > absDy * 1.25 && PLAYER_CONFIG.enableSwipeSeek && durationSec > 0) {
+        g.mode = 'seek';
+      } else if (absDy > absDx * 1.25) {
+        if (
+          dy > 0 &&
+          viewMode === 'inline' &&
+          !isEmbedMode &&
+          PLAYER_CONFIG.enableSwipeDownMini &&
+          absDx < 40
+        ) {
+          g.mode = 'swipe-down';
+        } else if (g.side === 'left' && PLAYER_CONFIG.enableSwipeBrightness) {
+          g.mode = 'brightness';
+        } else if (g.side === 'right' && PLAYER_CONFIG.enableSwipeVolume) {
+          g.mode = 'volume';
+        }
+      }
+    }
+
+    if (g.mode === 'swipe-down') {
+      setSwipeDy(Math.max(0, Math.min(200, dy)));
+    } else if (g.mode === 'brightness') {
+      const deltaPct = (-dy / Math.max(180, g.height * 0.6)) * 110;
+      const next = Math.round(Math.max(30, Math.min(150, g.startBrightness + deltaPct)));
+      onBrightnessChange(next);
+      setGestureHud({ kind: 'brightness', value: next });
+    } else if (g.mode === 'volume') {
+      const maxV = PLAYER_CONFIG.maxVolumeBoost;
+      const deltaPct = (-dy / Math.max(180, g.height * 0.6)) * maxV;
+      const next = Math.round(Math.max(0, Math.min(maxV, g.startVolume + deltaPct)));
+      onVolumeChange(next);
+      setGestureHud({ kind: 'volume', value: next });
+    } else if (g.mode === 'seek') {
+      const seekSpan = Math.min(120, Math.max(30, durationSec * 0.35));
+      const deltaSec = (dx / Math.max(220, g.width)) * seekSpan;
+      const target = Math.max(0, Math.min(durationSec, g.startVideoSec + deltaSec));
+      g.targetSeekSec = target;
+      setGestureHud({ kind: 'seek', targetSec: target, deltaSec: target - g.startVideoSec });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    clearLongPress();
+
+    if (isMini || isScreenLocked) return;
+
     if (isLongPressingRef.current) {
       isLongPressingRef.current = false;
+      gestureRef.current = null;
       onHold2xEnd();
       return;
     }
 
-    if (e.pointerType === 'touch') {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / rect.width;
-      const side: 'left' | 'center' | 'right' =
-        relX < 0.35 ? 'left' : relX > 0.65 ? 'right' : 'center';
-      const now = Date.now();
-      if (
-        now - lastTapRef.current.time < 280 &&
-        side !== 'center' &&
-        lastTapRef.current.side === side
-      ) {
-        onSeekRelative(side === 'left' ? -10 : 10);
-        setRippleSide(side);
-        window.setTimeout(() => setRippleSide(null), 450);
-        lastTapRef.current.time = 0;
-        return;
-      }
-      lastTapRef.current = { time: now, side };
+    if (!g || e.pointerId !== g.pointerId) return;
+    gestureRef.current = null;
+
+    if (g.mode === 'swipe-down') {
+      const committed = swipeDy > 70;
+      setSwipeDy(0);
+      if (committed) onSwipeDownToMini();
+      return;
     }
+
+    if (g.mode === 'seek') {
+      onSeek(g.targetSeekSec);
+      setGestureHud(null);
+      return;
+    }
+
+    if (g.mode === 'brightness' || g.mode === 'volume') {
+      setGestureHud(null);
+      return;
+    }
+
+    // Touch Tap (mode === 'pending')
+    const now = Date.now();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const tapSide: 'left' | 'center' | 'right' =
+      relX < 0.36 ? 'left' : relX > 0.64 ? 'right' : 'center';
+
+    if (
+      PLAYER_CONFIG.enableDoubleTapSeek &&
+      tapSide !== 'center' &&
+      now - doubleTapAccRef.current.lastAt < 300 &&
+      doubleTapAccRef.current.side === tapSide
+    ) {
+      if (singleTapTimerRef.current !== null) {
+        window.clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
+      }
+      const nextCount = doubleTapAccRef.current.count + 1;
+      doubleTapAccRef.current = { side: tapSide, count: nextCount, lastAt: now };
+
+      const step = PLAYER_CONFIG.seekStepSec;
+      onSeekRelative(tapSide === 'left' ? -step : step);
+      setRipple({ side: tapSide, totalSec: nextCount * step });
+      if (rippleTimerRef.current !== null) window.clearTimeout(rippleTimerRef.current);
+      rippleTimerRef.current = window.setTimeout(() => {
+        setRipple(null);
+        doubleTapAccRef.current.count = 0;
+      }, 550);
+      return;
+    }
+
+    doubleTapAccRef.current = { side: tapSide === 'center' ? 'left' : tapSide, count: 0, lastAt: now };
+    if (singleTapTimerRef.current !== null) {
+      window.clearTimeout(singleTapTimerRef.current);
+    }
+    singleTapTimerRef.current = window.setTimeout(() => {
+      onToggleHud();
+      singleTapTimerRef.current = null;
+    }, PLAYER_CONFIG.enableDoubleTapSeek && tapSide !== 'center' ? 230 : 0);
   };
 
   const cssFilter = `brightness(${videoFilter.brightness}%) contrast(${videoFilter.contrast}%) saturate(${videoFilter.saturation}%)`;
@@ -156,77 +302,195 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
             }
           : undefined
       }
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black transition-[transform,opacity] duration-150 ease-out"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black touch-none transition-[transform,opacity] duration-150 ease-out"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => {
-        swipeStartRef.current = null;
+        clearLongPress();
+        gestureRef.current = null;
+        setGestureHud(null);
         setSwipeDy(0);
       }}
       onClick={(e) => {
-        if (isMini || swipeTriggeredRef.current) {
-          swipeTriggeredRef.current = false;
-          return;
-        }
+        if (isMini || isScreenLocked) return;
         if (e.detail === 1 && window.matchMedia('(pointer: fine)').matches) {
           onTogglePlay();
         }
       }}
       onDoubleClick={(e) => {
-        if (isMini) return;
-        e.stopPropagation();
-        onToggleFullscreen();
+        if (isMini || isScreenLocked) return;
+        if (window.matchMedia('(pointer: fine)').matches) {
+          e.stopPropagation();
+          onToggleFullscreen();
+        }
       }}
     >
       {/* Persistent HTML5 Video Element (never unmounted!) */}
-      {!isNativeMpv && (
-        <video
-          ref={videoRef}
-          playsInline
-          preload="auto"
-          style={{ filter: cssFilter }}
-          className={`h-full w-full bg-black ${aspectClass}`}
-        />
-      )}
+      <video
+        ref={videoRef}
+        playsInline
+        preload="auto"
+        style={{ filter: cssFilter }}
+        className={`h-full w-full bg-black ${aspectClass}`}
+      />
 
       {/* Swipe-Down Hint Pill */}
       {swipeDy > 24 && (
-        <div className="yumeko-pill pointer-events-none absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-full px-3 py-1 text-[11px] font-semibold text-white">
+        <div className="yumeko-pill pointer-events-none absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white">
           {swipeDy > 70 ? 'Küçük Oynatıcı / PiP için bırakın' : 'Küçültmek için aşağı çekin'}
+        </div>
+      )}
+
+      {/* Long-press 2.0x Speed Pill */}
+      {isHold2x && (
+        <div className="yumeko-pill pointer-events-none absolute top-14 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-bold text-white shadow-xl">
+          {PLAYER_CONFIG.longPressSpeed.toFixed(1)}x Hızlı Oynatma
+        </div>
+      )}
+
+      {/* Vertical Brightness / Volume & Horizontal Seek Gesture HUD */}
+      {gestureHud && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+          {gestureHud.kind === 'seek' ? (
+            <div className="yumeko-glass flex flex-col items-center rounded-2xl px-5 py-3 text-white shadow-2xl">
+              <span className="tabular-nums text-lg font-bold">
+                {formatTimestamp(gestureHud.targetSec)}
+              </span>
+              <span className="tabular-nums text-xs font-semibold text-[#FF2633]">
+                {gestureHud.deltaSec >= 0 ? '+' : ''}
+                {Math.round(gestureHud.deltaSec)} sn
+              </span>
+            </div>
+          ) : (
+            <div className="yumeko-glass flex flex-col items-center gap-2.5 rounded-2xl px-5 py-4 text-white shadow-2xl">
+              {gestureHud.kind === 'brightness' ? (
+                <Sun className="h-6 w-6 text-amber-300" />
+              ) : (
+                <Volume2 className="h-6 w-6 text-[#FF2633]" />
+              )}
+              <div className="h-24 w-2 overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="w-full rounded-full bg-white transition-all duration-75"
+                  style={{
+                    height: `${Math.min(
+                      100,
+                      gestureHud.kind === 'brightness'
+                        ? ((gestureHud.value - 30) / 120) * 100
+                        : (gestureHud.value / PLAYER_CONFIG.maxVolumeBoost) * 100,
+                    )}%`,
+                    marginTop: `${Math.max(
+                      0,
+                      100 -
+                        (gestureHud.kind === 'brightness'
+                          ? ((gestureHud.value - 30) / 120) * 100
+                          : (gestureHud.value / PLAYER_CONFIG.maxVolumeBoost) * 100),
+                    )}%`,
+                  }}
+                />
+              </div>
+              <span className="tabular-nums text-xs font-bold">{gestureHud.value}%</span>
+            </div>
+          )}
         </div>
       )}
 
       {/* Buffering Spinner */}
       {isBuffering && hasMedia && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-          <div className="yumeko-pill flex h-12 w-12 items-center justify-center rounded-full">
-            <Loader2 className="h-6 w-6 animate-spin text-[#FF2633]" />
+          <div className="yumeko-pill flex h-14 w-14 items-center justify-center rounded-full">
+            <Loader2 className="h-7 w-7 animate-spin text-[#FF2633]" />
           </div>
         </div>
       )}
 
-      {/* Prominent Center Play Button when Paused (ensures 1-tap start on touch/WebView) */}
-      {hasMedia && paused && !isBuffering && !isMini && (
-        <button
-          type="button"
-          aria-label="Oynat"
-          onClick={(e) => {
-            e.stopPropagation();
-            onWakeHud();
-            onTogglePlay();
-          }}
-          className="absolute inset-0 z-20 flex items-center justify-center bg-black/20 transition hover:bg-black/30"
+      {/* Mobile Center Transport Controls (shown when HUD is visible OR paused) */}
+      {hasMedia && !isBuffering && !isMini && !isScreenLocked && (hudVisible || paused) && (
+        <div
+          className={`absolute inset-0 z-20 flex items-center justify-center gap-8 sm:gap-12 transition-opacity duration-150 ${
+            hudVisible || paused ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
         >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E50914] text-white shadow-[0_12px_40px_rgba(229,9,20,0.65)] ring-2 ring-white/25 transition active:scale-95 sm:h-20 sm:w-20">
-            <Play className="ml-1 h-8 w-8 fill-white sm:h-9 sm:w-9" />
-          </span>
-        </button>
+          {/* Mobile -10s */}
+          <button
+            type="button"
+            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye geri`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onWakeHud();
+              onSeekRelative(-PLAYER_CONFIG.seekStepSec);
+            }}
+            className={`yumeko-pill flex h-13 w-13 items-center justify-center rounded-full text-white transition active:scale-90 md:hidden ${
+              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <RotateCcw className="h-6 w-6" />
+          </button>
+
+          {/* Center Play / Pause */}
+          <button
+            type="button"
+            aria-label={paused ? 'Oynat' : 'Duraklat'}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onWakeHud();
+              onTogglePlay();
+            }}
+            className={`flex h-18 w-18 items-center justify-center rounded-full text-white shadow-[0_12px_40px_rgba(0,0,0,0.65)] ring-2 ring-white/25 transition active:scale-90 ${
+              paused ? 'bg-[#E50914]' : 'yumeko-pill md:hidden'
+            }`}
+          >
+            {paused ? (
+              <Play className="ml-1 h-8 w-8 fill-white" />
+            ) : (
+              <Pause className="h-8 w-8 fill-white" />
+            )}
+          </button>
+
+          {/* Mobile +10s */}
+          <button
+            type="button"
+            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye ileri`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onWakeHud();
+              onSeekRelative(PLAYER_CONFIG.seekStepSec);
+            }}
+            className={`yumeko-pill flex h-13 w-13 items-center justify-center rounded-full text-white transition active:scale-90 md:hidden ${
+              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <RotateCw className="h-6 w-6" />
+          </button>
+        </div>
+      )}
+
+      {/* Screen Lock Unlock Pill */}
+      {isScreenLocked && lockHintVisible && (
+        <div className="absolute inset-x-0 bottom-8 z-40 flex justify-center">
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setScreenLocked(false);
+              onWakeHud();
+            }}
+            className="yumeko-glass flex h-12 items-center gap-2.5 rounded-full px-5 text-sm font-semibold text-white shadow-2xl ring-1 ring-white/25 active:scale-95"
+          >
+            <Lock className="h-4 w-4 text-[#FF2633]" />
+            <span>Ekran Kilitli — Kilidi Aç</span>
+            <Unlock className="h-4 w-4 text-white/75" />
+          </button>
+        </div>
       )}
 
       {/* Secondary Subtitle (Top) */}
-      {!isNativeMpv && !isMini && secondarySubLines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-4 top-14 z-20 flex justify-center">
+      {!isMini && secondarySubLines.length > 0 && (
+        <div className="pointer-events-none absolute inset-x-4 top-16 z-20 flex justify-center">
           <div className="max-w-3xl rounded-lg bg-black/60 px-3.5 py-1.5 text-center text-sm font-medium text-[#F5F5F7]/90 backdrop-blur-md sm:text-base">
             {secondarySubLines.map((line, i) => (
               <div key={i} className="whitespace-pre-line">
@@ -238,12 +502,12 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
       )}
 
       {/* Primary Subtitle (Bottom) */}
-      {!isNativeMpv && !isMini && primarySubLines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-20 z-20 flex justify-center sm:bottom-24">
+      {!isMini && primarySubLines.length > 0 && (
+        <div className="pointer-events-none absolute inset-x-4 bottom-22 z-20 flex justify-center sm:bottom-24">
           <div
             className="max-w-4xl rounded-lg bg-black/65 px-4 py-1.5 text-center font-semibold tracking-tight text-white shadow-lg"
             style={{
-              fontSize: 'clamp(14px, 2vw, 30px)',
+              fontSize: 'clamp(14px, 2vw, 28px)',
               textShadow: '0 2px 10px rgba(0,0,0,0.9)',
             }}
           >
@@ -256,15 +520,15 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
         </div>
       )}
 
-      {/* Touch Double-Tap ±10s Visual Ripple */}
-      {!isMini && rippleSide && (
+      {/* Touch Double-Tap ±10s Cumulative Visual Ripple */}
+      {!isMini && ripple && (
         <div
-          className={`pointer-events-none absolute inset-y-0 z-20 flex w-1/3 items-center justify-center bg-white/10 backdrop-blur-sm animate-pulse-fade ${
-            rippleSide === 'left' ? 'left-0 rounded-r-full' : 'right-0 rounded-l-full'
+          className={`pointer-events-none absolute inset-y-0 z-20 flex w-2/5 items-center justify-center bg-white/12 backdrop-blur-[2px] animate-pulse-fade ${
+            ripple.side === 'left' ? 'left-0 rounded-r-full' : 'right-0 rounded-l-full'
           }`}
         >
-          <span className="text-lg font-bold text-white">
-            {rippleSide === 'left' ? '« 10 sn' : '10 sn »'}
+          <span className="text-base font-bold text-white sm:text-lg">
+            {ripple.side === 'left' ? `« ${ripple.totalSec} sn` : `${ripple.totalSec} sn »`}
           </span>
         </div>
       )}

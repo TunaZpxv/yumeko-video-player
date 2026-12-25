@@ -137,7 +137,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   return (
     <div
-      className="group relative flex h-8 w-full cursor-pointer items-center touch-none"
+      className="group relative flex h-11 w-full cursor-pointer items-center touch-none sm:h-9"
       role="slider"
       aria-label="Video ilerleme çubuğu"
       aria-valuemin={0}
@@ -189,29 +189,25 @@ export const Timeline: React.FC<TimelineProps> = ({
         }
       }}
     >
-      {/* Hover Thumbnail & Chapter Preview Card */}
+      {/* Hover / Touch-Drag Timestamp & Thumbnail Preview Card */}
       {hoverInfo && durationSec > 0 && (
         <div
-          className="pointer-events-none absolute bottom-10 z-30 flex -translate-x-1/2 flex-col items-center gap-1.5"
+          className="pointer-events-none absolute bottom-12 z-30 flex -translate-x-1/2 flex-col items-center gap-1.5"
           style={{
-            left: `clamp(88px, ${hoverInfo.percent}%, calc(100% - 88px))`,
+            left: `clamp(64px, ${hoverInfo.percent}%, calc(100% - 64px))`,
           }}
         >
           <div className="yumeko-glass overflow-hidden rounded-xl p-1 shadow-2xl">
             {spriteSheet ? (
-              renderSpritePreview(hoverInfo.sec)
+              <div className="hidden sm:block">{renderSpritePreview(hoverInfo.sec)}</div>
             ) : hoverInfo.thumbUrl ? (
               <img
                 src={hoverInfo.thumbUrl}
                 alt="Önizleme"
-                className="h-[90px] w-[160px] rounded-lg bg-black object-cover"
+                className="hidden h-[90px] w-[160px] rounded-lg bg-black object-cover sm:block"
               />
-            ) : (
-              <div className="flex h-[78px] w-[144px] items-center justify-center rounded-lg bg-black/80 text-xs text-white/50">
-                {formatTimestamp(hoverInfo.sec)}
-              </div>
-            )}
-            <div className="flex flex-col items-center px-2 py-1 text-center">
+            ) : null}
+            <div className="flex flex-col items-center px-2.5 py-1 text-center">
               {hoverInfo.chapterTitle && (
                 <span className="max-w-[168px] truncate text-[10px] font-medium text-white/90">
                   {hoverInfo.chapterTitle}
@@ -266,10 +262,10 @@ export const Timeline: React.FC<TimelineProps> = ({
             );
           })}
 
-        {/* Spring Thumb */}
+        {/* Spring Thumb (always visible on mobile touch, hover-reveal on desktop) */}
         <div
           ref={thumbRef}
-          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-[#FF2633] shadow-[0_0_14px_rgba(229,9,20,0.9)] ring-2 ring-white transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100"
+          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-100 rounded-full bg-[#FF2633] shadow-[0_0_14px_rgba(229,9,20,0.9)] ring-2 ring-white transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] md:scale-0 md:group-hover:scale-100"
           style={{ left: '0%' }}
         />
       </div>

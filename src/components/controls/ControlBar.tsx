@@ -52,7 +52,7 @@ const Seek10Icon: React.FC<{ dir: 'back' | 'fwd' }> = ({ dir }) => (
       fontWeight="800"
       fontFamily="system-ui, sans-serif"
     >
-      10
+      {PLAYER_CONFIG.seekStepSec}
     </text>
   </svg>
 );
@@ -84,7 +84,6 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   const speed = usePlayerStore((s) => s.speed);
   const chapters = usePlayerStore((s) => s.chapters);
   const spriteSheet = usePlayerStore((s) => s.spriteSheet);
-  const runtimeKind = usePlayerStore((s) => s.runtimeKind);
   const playlist = usePlayerStore((s) => s.playlist);
   const viewMode = usePlayerStore((s) => s.viewMode);
   const activePopover = usePlayerStore((s) => s.activePopover);
@@ -105,7 +104,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
     <div
       onMouseEnter={() => onHoverControls(true)}
       onMouseLeave={() => onHoverControls(false)}
-      className={`scrim-bottom pointer-events-auto absolute inset-x-0 bottom-0 z-30 px-3 pt-14 pb-[max(10px,env(safe-area-inset-bottom))] transition-all sm:px-5 sm:pb-4 ${
+      className={`scrim-bottom pointer-events-auto absolute inset-x-0 bottom-0 z-30 px-4 pt-14 pb-[max(14px,env(safe-area-inset-bottom))] transition-all sm:px-6 sm:pb-4 ${
         visible
           ? 'translate-y-0 opacity-100 duration-150 ease-[cubic-bezier(0.2,0,0,1)]'
           : 'pointer-events-none translate-y-2 opacity-0 duration-[450ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
@@ -121,14 +120,59 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         speed={speed}
         chapters={chapters}
         spriteSheet={spriteSheet}
-        isNativeMpv={runtimeKind === 'tauri-mpv'}
+        isNativeMpv={false}
         onSeek={onSeek}
         onRequestThumbnail={onRequestThumbnail}
       />
 
-      <div className="mt-1 flex items-center justify-between gap-1.5 sm:gap-2">
+      {/* MOBILE BOTTOM ROW (<768px): Spacious Timestamp + PiP + Fullscreen only */}
+      <div className="mt-1 flex items-center justify-between gap-3 md:hidden">
+        <button
+          type="button"
+          onClick={toggleRemainingTime}
+          className="tabular-nums rounded-lg px-2 py-2 text-xs font-semibold text-white/95 active:bg-white/15"
+        >
+          <span>{formatTimestamp(displayTimeSec)}</span>
+          <span className="mx-1.5 text-white/40">/</span>
+          <span className="text-white/70">
+            {showRemainingTime
+              ? formatRemaining(displayTimeSec, durationSec)
+              : formatTimestamp(durationSec)}
+          </span>
+        </button>
+
+        <div className="flex items-center gap-2.5">
+          {PLAYER_CONFIG.showMiniPlayerButton && (
+            <button
+              type="button"
+              onClick={onMinimizeToDock}
+              aria-label="Küçük Oynatıcı / PiP"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20"
+            >
+              <PictureInPicture2 className="h-5 w-5" />
+            </button>
+          )}
+          {PLAYER_CONFIG.showFullscreenButton && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? 'Küçük Ekrana Dön' : 'Tam Ekran'}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white active:scale-95 active:bg-white/20"
+            >
+              {isFullscreen ? (
+                <Minimize className="h-5 w-5" />
+              ) : (
+                <Maximize className="h-5 w-5" />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* DESKTOP CONTROL BAR (>=768px) */}
+      <div className="mt-1.5 hidden items-center justify-between gap-3 md:flex">
         {/* Left Cluster */}
-        <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={onTogglePlay}
@@ -145,9 +189,9 @@ export const ControlBar: React.FC<ControlBarProps> = ({
 
           <button
             type="button"
-            onClick={() => onSeekRelative(-10)}
-            aria-label="10 saniye geri"
-            title="-10s (J)"
+            onClick={() => onSeekRelative(-PLAYER_CONFIG.seekStepSec)}
+            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye geri`}
+            title={`-${PLAYER_CONFIG.seekStepSec}s (J)`}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 active:scale-95"
           >
             <Seek10Icon dir="back" />
@@ -155,9 +199,9 @@ export const ControlBar: React.FC<ControlBarProps> = ({
 
           <button
             type="button"
-            onClick={() => onSeekRelative(10)}
-            aria-label="10 saniye ileri"
-            title="+10s (L)"
+            onClick={() => onSeekRelative(PLAYER_CONFIG.seekStepSec)}
+            aria-label={`${PLAYER_CONFIG.seekStepSec} saniye ileri`}
+            title={`+${PLAYER_CONFIG.seekStepSec}s (L)`}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 active:scale-95"
           >
             <Seek10Icon dir="fwd" />
@@ -178,11 +222,11 @@ export const ControlBar: React.FC<ControlBarProps> = ({
                 <Volume2 className="h-5 w-5" />
               )}
             </button>
-            <div className="hidden w-0 items-center gap-1.5 overflow-hidden transition-all duration-200 group-hover/vol:w-28 sm:flex">
+            <div className="flex w-0 items-center gap-1.5 overflow-hidden transition-all duration-200 group-hover/vol:w-28">
               <input
                 type="range"
                 min={0}
-                max={150}
+                max={PLAYER_CONFIG.maxVolumeBoost}
                 value={muted ? 0 : Math.round(volume)}
                 onChange={(e) => onVolumeChange(Number(e.target.value))}
                 aria-label="Ses seviyesi"
@@ -198,7 +242,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             type="button"
             onClick={toggleRemainingTime}
             title="Toggle remaining time"
-            className="tabular-nums ml-0.5 shrink-0 rounded-md px-1.5 py-1 text-xs font-medium text-[#F5F5F7]/90 transition hover:bg-white/12 sm:px-2 sm:text-sm"
+            className="tabular-nums ml-1 shrink-0 rounded-md px-2 py-1 text-sm font-medium text-[#F5F5F7]/90 transition hover:bg-white/12"
           >
             <span>{formatTimestamp(displayTimeSec)}</span>
             <span className="mx-1 text-white/40">/</span>
@@ -217,15 +261,14 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         </div>
 
         {/* Right Cluster */}
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-          {/* Quality Selector (Auto / 1080p / 720p...) */}
-          {PLAYER_CONFIG.enableQualitySelector && (
+        <div className="flex shrink-0 items-center gap-2">
+          {PLAYER_CONFIG.showQualitySelector && (
             <button
               type="button"
               onClick={() => togglePopover('quality')}
               aria-label="Video Kalitesi"
               title="Kalite Seçimi"
-              className={`flex h-10 items-center gap-1 rounded-full px-2 text-xs font-semibold transition hover:bg-white/15 ${
+              className={`flex h-10 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition hover:bg-white/15 ${
                 activePopover === 'quality' ? 'bg-white/18 text-white' : 'text-white/90'
               }`}
             >
@@ -234,14 +277,13 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             </button>
           )}
 
-          {/* Optional Video EQ & Stats Trigger (off by default via PLAYER_CONFIG) */}
           {PLAYER_CONFIG.enableVideoEq && (
             <button
               type="button"
               onClick={() => togglePopover('video-eq')}
               aria-label="Görüntü ve İstatistikler"
               title="Video EQ & Stats"
-              className={`hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex ${
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white/15 ${
                 activePopover === 'video-eq' ? 'bg-white/18 text-white' : 'text-white/90'
               }`}
             >
@@ -249,18 +291,19 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             </button>
           )}
 
-          {/* Speed Selector */}
-          <button
-            type="button"
-            onClick={() => togglePopover('speed')}
-            aria-label="Oynatma Hızı"
-            title="Speed ([ / ])"
-            className={`tabular-nums flex h-10 items-center justify-center rounded-full px-2 text-xs font-semibold transition hover:bg-white/15 ${
-              activePopover === 'speed' ? 'bg-white/18 text-white' : 'text-white/90'
-            }`}
-          >
-            {speed.toFixed(speed % 1 === 0 ? 1 : 2).replace(/\.0$/, '.0')}x
-          </button>
+          {PLAYER_CONFIG.showSpeedSelector && (
+            <button
+              type="button"
+              onClick={() => togglePopover('speed')}
+              aria-label="Oynatma Hızı"
+              title="Speed ([ / ])"
+              className={`tabular-nums flex h-10 items-center justify-center rounded-full px-2.5 text-xs font-semibold transition hover:bg-white/15 ${
+                activePopover === 'speed' ? 'bg-white/18 text-white' : 'text-white/90'
+              }`}
+            >
+              {speed.toFixed(speed % 1 === 0 ? 1 : 2).replace(/\.0$/, '.0')}x
+            </button>
+          )}
 
           {playlist.length > 1 && (
             <button
@@ -276,56 +319,60 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             </button>
           )}
 
-          {/* Audio & Subtitles */}
-          <button
-            type="button"
-            onClick={() => togglePopover('audio-sub')}
-            aria-label="Ses ve Altyazılar"
-            title="Audio & Subtitles (C)"
-            className={`flex h-10 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition hover:bg-white/15 ${
-              activePopover === 'audio-sub' ? 'bg-white/18 text-white' : 'text-white/90'
-            }`}
-          >
-            <Captions className="h-5 w-5" />
-            <span className="hidden lg:inline">Ses ve Altyazılar</span>
-          </button>
+          {PLAYER_CONFIG.showAudioSubtitles && (
+            <button
+              type="button"
+              onClick={() => togglePopover('audio-sub')}
+              aria-label="Ses ve Altyazılar"
+              title="Audio & Subtitles (C)"
+              className={`flex h-10 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition hover:bg-white/15 ${
+                activePopover === 'audio-sub' ? 'bg-white/18 text-white' : 'text-white/90'
+              }`}
+            >
+              <Captions className="h-5 w-5" />
+              <span className="hidden lg:inline">Ses ve Altyazılar</span>
+            </button>
+          )}
 
-          {/* Swipe-Down / Dock Mini-Player (I) */}
-          <button
-            type="button"
-            onClick={onMinimizeToDock}
-            aria-label="Küçük Ekrana Al"
-            title="Mini-Player / PiP (I)"
-            className="flex h-10 items-center gap-1 rounded-full px-2 text-xs font-medium text-white/90 transition hover:bg-white/15 active:scale-95"
-          >
-            <ChevronDown className="h-5 w-5" />
-          </button>
+          {PLAYER_CONFIG.showMiniPlayerButton && (
+            <button
+              type="button"
+              onClick={onMinimizeToDock}
+              aria-label="Küçük Ekrana Al"
+              title="Mini-Player (I)"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 active:scale-95"
+            >
+              <ChevronDown className="h-5 w-5" />
+            </button>
+          )}
 
-          {/* System PiP (P) */}
-          <button
-            type="button"
-            onClick={onTogglePip}
-            aria-label="Resim İçinde Resim"
-            title="System PiP (P)"
-            className="hidden h-10 w-10 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 md:flex"
-          >
-            <PictureInPicture2 className="h-[18px] w-[18px]" />
-          </button>
+          {PLAYER_CONFIG.showPipButton && (
+            <button
+              type="button"
+              onClick={onTogglePip}
+              aria-label="Resim İçinde Resim"
+              title="System PiP (P)"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15"
+            >
+              <PictureInPicture2 className="h-[18px] w-[18px]" />
+            </button>
+          )}
 
-          {/* YouTube-style Fullscreen <-> Small Screen Toggle (F) */}
-          <button
-            type="button"
-            onClick={onToggleFullscreen}
-            aria-label={isFullscreen ? 'Küçük Ekrana Dön' : 'Tam Ekran'}
-            title={isFullscreen ? 'Küçük Ekran (F)' : 'Tam Ekran (F)'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/95 transition hover:bg-white/15 active:scale-95"
-          >
-            {isFullscreen ? (
-              <Minimize className="h-5 w-5" />
-            ) : (
-              <Maximize className="h-5 w-5" />
-            )}
-          </button>
+          {PLAYER_CONFIG.showFullscreenButton && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? 'Küçük Ekrana Dön' : 'Tam Ekran'}
+              title={isFullscreen ? 'Küçük Ekran (F)' : 'Tam Ekran (F)'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/95 transition hover:bg-white/15 active:scale-95"
+            >
+              {isFullscreen ? (
+                <Minimize className="h-5 w-5" />
+              ) : (
+                <Maximize className="h-5 w-5" />
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

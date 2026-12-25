@@ -3,6 +3,7 @@ import {
   Camera,
   Captions,
   FastForward,
+  Lock,
   Maximize,
   Minimize2,
   Moon,
@@ -11,6 +12,7 @@ import {
   RotateCcw,
   RotateCw,
   SkipForward,
+  Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -118,6 +120,10 @@ export const PlayerOverlays: React.FC<PlayerOverlaysProps> = ({
         return <Minimize2 className={cls} />;
       case 'fullscreen':
         return <Maximize className={cls} />;
+      case 'lock':
+        return <Lock className="h-7 w-7 text-[#FF2633]" />;
+      case 'brightness':
+        return <Sun className="h-7 w-7 text-amber-300" />;
     }
   };
 

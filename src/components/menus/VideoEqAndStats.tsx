@@ -141,8 +141,6 @@ export const StatsForNerdsOverlay: React.FC<{
   const bufferedSec = usePlayerStore((s) => s.bufferedSec);
   const speed = usePlayerStore((s) => s.speed);
   const nightMode = usePlayerStore((s) => s.nightMode);
-  const runtimeKind = usePlayerStore((s) => s.runtimeKind);
-  const hwdecCurrent = usePlayerStore((s) => s.hwdecCurrent);
 
   const [fps, setFps] = useState(0);
 
@@ -208,7 +206,7 @@ export const StatsForNerdsOverlay: React.FC<{
       <div className="space-y-1 tabular-nums">
         <div className="flex justify-between">
           <span className="text-white/50">Motor:</span>
-          <span>{runtimeKind === 'tauri-mpv' ? `libmpv (${hwdecCurrent || 'gpu'})` : 'Web Media + DSP'}</span>
+          <span>Web Media + DSP</span>
         </div>
         <div className="flex justify-between">
           <span className="text-white/50">Çözünürlük:</span>

@@ -144,7 +144,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
                       key={t.id}
                       type="button"
                       onClick={() => onSelectAudio(t.id)}
-                      className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition ${
+                      className={`flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition ${
                         selected
                           ? 'bg-white/14 text-white ring-1 ring-white/20'
                           : 'text-[#A1A1AA] hover:bg-white/8 hover:text-white'
@@ -247,7 +247,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
               <button
                 type="button"
                 onClick={() => (dualMode ? onSelectSecondarySubtitle(null) : onSelectSubtitle(null))}
-                className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition ${
                   (dualMode ? secondarySid === null : sid === null)
                     ? 'bg-white/14 text-white ring-1 ring-white/20'
                     : 'text-[#A1A1AA] hover:bg-white/8 hover:text-white'
@@ -270,7 +270,7 @@ export const AudioSubtitlePopover: React.FC<AudioSubtitlePopoverProps> = ({
                     onClick={() =>
                       dualMode ? onSelectSecondarySubtitle(t.id) : onSelectSubtitle(t.id)
                     }
-                    className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition ${
+                    className={`flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition ${
                       selected
                         ? 'bg-white/14 text-white ring-1 ring-white/20'
                         : 'text-[#A1A1AA] hover:bg-white/8 hover:text-white'

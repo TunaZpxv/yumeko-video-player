@@ -1,21 +1,18 @@
 {
   "name": "yumeko-video-player",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Yumeko Video Player V2.0 — Next-gen cross-platform desktop & web video player built with Tauri v2, Rust, libmpv, React 19, and Tailwind CSS.",
+  "description": "Yumeko Video Player V2.0 — Ultra-fast, mobile-first & responsive open-source Web Video Player with touch gestures, rich config API, dual subtitles, and external dubbing.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "tauri": "tauri"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.2.0",
-    "@tauri-apps/plugin-dialog": "^2.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
@@ -24,7 +21,6 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
-    "@tauri-apps/cli": "^2.2.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",

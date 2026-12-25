@@ -1,4 +1,4 @@
-export type RuntimeKind = 'tauri-mpv' | 'web';
+export type RuntimeKind = 'web';
 
 export interface MediaTrack {
   id: number;

@@ -27,12 +27,6 @@ body,
   user-select: none;
 }
 
-html[data-native-video="true"],
-html[data-native-video="true"] body,
-html[data-native-video="true"] #root {
-  background-color: transparent !important;
-}
-
 .font-mono-badge {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
