@@ -14,6 +14,7 @@ import {
   Moon,
   Play,
   Plus,
+  RotateCw,
   SlidersHorizontal,
   Upload,
   X,
@@ -170,8 +171,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const sid = usePlayerStore((s) => s.sid);
   const subDelaySec = usePlayerStore((s) => s.subDelaySec);
   const nightMode = usePlayerStore((s) => s.nightMode);
+  const viewMode = usePlayerStore((s) => s.viewMode);
   const videoFilter = usePlayerStore((s) => s.videoFilter);
   const setVideoFilter = usePlayerStore((s) => s.setVideoFilter);
+
+  const androidBridge = (
+    window as unknown as { YumekoAndroid?: { toggleOrientation?: () => void } }
+  ).YumekoAndroid;
 
   const [tab, setTab] = useState<SettingsTab>('main');
   const subInputRef = useRef<HTMLInputElement | null>(null);
@@ -319,6 +325,23 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     </div>
                   </button>
                 </>
+              )}
+
+              {viewMode === 'fullscreen' && androidBridge?.toggleOrientation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    androidBridge.toggleOrientation?.();
+                    closeAll();
+                  }}
+                  className="flex min-h-[52px] w-full items-center justify-between rounded-xl px-3 py-2 text-left transition active:bg-white/10"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RotateCw className="h-5 w-5 text-white/90" />
+                    <span className="text-[15px] font-medium text-white">Ekran Yönünü Çevir</span>
+                  </div>
+                  <span className="text-[13px] text-white/65">Dikey / Yatay</span>
+                </button>
               )}
 
               {PLAYER_CONFIG.showScreenLock && (

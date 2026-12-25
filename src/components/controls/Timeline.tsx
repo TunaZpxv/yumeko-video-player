@@ -137,7 +137,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   return (
     <div
-      className="group relative flex h-11 w-full cursor-pointer items-center touch-none sm:h-9"
+      className="group relative flex h-9 w-full cursor-pointer items-center touch-none"
       role="slider"
       aria-label="Video ilerleme çubuğu"
       aria-valuemin={0}
@@ -262,10 +262,10 @@ export const Timeline: React.FC<TimelineProps> = ({
             );
           })}
 
-        {/* Spring Thumb (always visible on mobile touch, hover-reveal on desktop) */}
+        {/* Prominent Circular Thumb Knob (matches reference design) */}
         <div
           ref={thumbRef}
-          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-100 rounded-full bg-[#FF2633] shadow-[0_0_14px_rgba(229,9,20,0.9)] ring-2 ring-white transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] md:scale-0 md:group-hover:scale-100"
+          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-100 rounded-full bg-white shadow-md ring-[3px] ring-[#E50914] transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:scale-125"
           style={{ left: '0%' }}
         />
       </div>

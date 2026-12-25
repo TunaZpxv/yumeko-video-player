@@ -4,8 +4,6 @@ import {
   Lock,
   Pause,
   Play,
-  SkipBack,
-  SkipForward,
   Sun,
   Unlock,
   Volume2,
@@ -40,6 +38,39 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   return Boolean(target.closest('button, input, a, [role="slider"], [role="dialog"]'));
 }
+
+const CenterSeekIcon: React.FC<{ dir: 'back' | 'fwd'; seconds: number }> = ({ dir, seconds }) => (
+  <svg viewBox="0 0 36 36" className="h-9 w-9 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]" fill="none">
+    {dir === 'back' ? (
+      <path
+        d="M15 8H9l3.5-3.5M9 8l3.5 3.5M9 8h11a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-2"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ) : (
+      <path
+        d="M21 8h6l-3.5-3.5M27 8l-3.5 3.5M27 8H16a7 7 0 0 0-7 7v6a7 7 0 0 0 7 7h2"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    )}
+    <text
+      x="18"
+      y="24"
+      textAnchor="middle"
+      fill="currentColor"
+      fontSize="10.5"
+      fontWeight="800"
+      fontFamily="system-ui, sans-serif"
+    >
+      {seconds}
+    </text>
+  </svg>
+);
 
 export const WebVideoStage: React.FC<WebVideoStageProps> = ({
   videoRef,
@@ -319,7 +350,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
           : 'object-contain';
 
   const swipeScale = swipeDy > 0 ? Math.max(0.84, 1 - swipeDy / 850) : 1;
-  const showCenterControls = hasMedia && !isBuffering && !isMini && !isScreenLocked && (isMobileLayout ? (hudVisible || paused) : paused);
+  const showCenterCluster = hasMedia && !isBuffering && !isMini && !isScreenLocked && (hudVisible || paused);
 
   return (
     <div
@@ -369,21 +400,14 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
         className={`h-full w-full bg-black ${aspectClass}`}
       />
 
-      {/* YouTube-style Dark Scrim when HUD is visible */}
+      {/* Subtle Scrim when HUD is visible */}
       {hasMedia && hudVisible && !isScreenLocked && !isMini && (
-        <div className="pointer-events-none absolute inset-0 z-10 bg-black/40 transition-opacity duration-150" />
-      )}
-
-      {/* Swipe-Down Hint Pill */}
-      {swipeDy > 24 && (
-        <div className="yumeko-pill pointer-events-none absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white">
-          {swipeDy > 70 ? 'Küçük Oynatıcı / PiP için bırakın' : 'Küçültmek için aşağı çekin'}
-        </div>
+        <div className="pointer-events-none absolute inset-0 z-10 bg-black/35 transition-opacity duration-150" />
       )}
 
       {/* Long-press 2.0x Speed Pill */}
       {isHold2x && (
-        <div className="yumeko-pill pointer-events-none absolute top-14 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-bold text-white shadow-xl">
+        <div className="yumeko-pill pointer-events-none absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-bold text-white shadow-xl">
           {PLAYER_CONFIG.longPressSpeed.toFixed(1)}x Hızlı Oynatma
         </div>
       )}
@@ -443,10 +467,10 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
         </div>
       )}
 
-      {/* YouTube-Style Center Transport Controls (pointer-events-none wrapper, auto on buttons) */}
-      {showCenterControls && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-10 sm:gap-14">
-          {isMobileLayout && hudVisible && (
+      {/* Center Transport Controls: ↺ 10  |  ▶ / ⏸  |  10 ↻ */}
+      {showCenterCluster && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-12 sm:gap-20">
+          {hudVisible && (
             <button
               type="button"
               aria-label={`${PLAYER_CONFIG.seekStepSec} saniye geri`}
@@ -456,9 +480,9 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
                 onWakeHud();
                 onSeekRelative(-PLAYER_CONFIG.seekStepSec);
               }}
-              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition active:scale-90"
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full text-white/95 transition active:scale-90 hover:bg-black/30"
             >
-              <SkipBack className="h-6 w-6 fill-white" />
+              <CenterSeekIcon dir="back" seconds={PLAYER_CONFIG.seekStepSec} />
             </button>
           )}
 
@@ -471,16 +495,16 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
               onWakeHud();
               onTogglePlay();
             }}
-            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition active:scale-90"
+            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)] transition active:scale-90"
           >
             {paused ? (
-              <Play className="ml-1 h-8 w-8 fill-white" />
+              <Play className="ml-1 h-11 w-11 fill-white" />
             ) : (
-              <Pause className="h-8 w-8 fill-white" />
+              <Pause className="h-11 w-11 fill-white" />
             )}
           </button>
 
-          {isMobileLayout && hudVisible && (
+          {hudVisible && (
             <button
               type="button"
               aria-label={`${PLAYER_CONFIG.seekStepSec} saniye ileri`}
@@ -490,9 +514,9 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
                 onWakeHud();
                 onSeekRelative(PLAYER_CONFIG.seekStepSec);
               }}
-              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition active:scale-90"
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full text-white/95 transition active:scale-90 hover:bg-black/30"
             >
-              <SkipForward className="h-6 w-6 fill-white" />
+              <CenterSeekIcon dir="fwd" seconds={PLAYER_CONFIG.seekStepSec} />
             </button>
           )}
         </div>
@@ -520,7 +544,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
 
       {/* Secondary Subtitle (Top) */}
       {!isMini && secondarySubLines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-4 top-16 z-20 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-4 top-6 z-20 flex justify-center">
           <div className="max-w-3xl rounded-lg bg-black/65 px-3.5 py-1.5 text-center text-sm font-medium text-[#F5F5F7]/90 sm:text-base">
             {secondarySubLines.map((line, i) => (
               <div key={i} className="whitespace-pre-line">

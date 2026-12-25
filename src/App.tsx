@@ -28,12 +28,18 @@ import { usePlayerStore } from './stores/playerStore';
 
 interface YumekoAndroidBridge {
   setFullscreen?: (fullscreen: boolean) => void;
-  enterPip?: () => void;
-  closePlayer?: () => void;
+  toggleOrientation?: () => void;
 }
 
 function getAndroidBridge(): YumekoAndroidBridge | undefined {
   return (window as unknown as { YumekoAndroid?: YumekoAndroidBridge }).YumekoAndroid;
+}
+
+declare global {
+  interface Window {
+    __yumekoSetFullscreen?: (fs: boolean) => void;
+    __yumekoPause?: () => void;
+  }
 }
 
 export function App() {
@@ -93,6 +99,20 @@ export function App() {
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Expose native Android back/lifecycle hooks (zero WebView reload)
+  useEffect(() => {
+    window.__yumekoSetFullscreen = (fs: boolean) => {
+      usePlayerStore.getState().setViewMode(fs ? 'fullscreen' : 'inline');
+    };
+    window.__yumekoPause = () => {
+      void engineRef.current?.setPaused(true);
+    };
+    return () => {
+      delete window.__yumekoSetFullscreen;
+      delete window.__yumekoPause;
+    };
   }, []);
 
   // Initialize pure Web engine once (+ support ?vaultStream= and ?src=)
@@ -242,6 +262,13 @@ export function App() {
     const curMode = usePlayerStore.getState().viewMode;
     const enterFull = curMode !== 'fullscreen';
 
+    const android = getAndroidBridge();
+    if (android?.setFullscreen) {
+      android.setFullscreen(enterFull);
+      usePlayerStore.getState().setViewMode(enterFull ? 'fullscreen' : 'inline');
+      return;
+    }
+
     const el = stageContainerRef.current;
     if (enterFull && el && !document.fullscreenElement) {
       await el.requestFullscreen?.().catch(() => {});
@@ -249,21 +276,15 @@ export function App() {
       await document.exitFullscreen?.().catch(() => {});
     }
 
-    getAndroidBridge()?.setFullscreen?.(enterFull);
     usePlayerStore.getState().setViewMode(enterFull ? 'fullscreen' : 'inline');
     usePlayerStore
       .getState()
-      .triggerPulse('fullscreen', enterFull ? 'Tam Ekran' : 'Küçük Ekran');
+      .triggerPulse('fullscreen', enterFull ? 'Büyük Mod' : 'Küçük Mod');
   }, []);
 
   const handleMinimizeToDock = useCallback(async () => {
     if (document.fullscreenElement) {
       await document.exitFullscreen?.().catch(() => {});
-    }
-    const android = getAndroidBridge();
-    if (android?.enterPip) {
-      android.enterPip();
-      return;
     }
     usePlayerStore.getState().setViewMode('mini');
     usePlayerStore.getState().triggerPulse('mini', 'Mini Oynatıcı');
@@ -275,11 +296,6 @@ export function App() {
   }, []);
 
   const handleTogglePip = useCallback(async () => {
-    const android = getAndroidBridge();
-    if (android?.enterPip) {
-      android.enterPip();
-      return;
-    }
     const v = videoRef.current;
     if (!v) return;
     try {
@@ -289,13 +305,11 @@ export function App() {
       } else if (v.requestPictureInPicture && !v.disablePictureInPicture) {
         await v.requestPictureInPicture();
         usePlayerStore.getState().setPip(true);
-      } else {
-        await handleMinimizeToDock();
       }
     } catch {
-      await handleMinimizeToDock();
+      // Ignore unsupported PiP
     }
-  }, [handleMinimizeToDock]);
+  }, []);
 
   useKeyboardShortcuts({
     enabled: hasMedia && !isScreenLocked,
@@ -415,12 +429,6 @@ export function App() {
         : 'relative mx-auto mt-0 w-full max-w-[1180px] aspect-video overflow-hidden sm:mt-3 sm:rounded-2xl bg-black shadow-[0_24px_70px_rgba(0,0,0,0.8)] ring-1 ring-white/12';
 
   const handleBack = () => {
-    const android = getAndroidBridge();
-    if (embedMode && android?.closePlayer) {
-      void engineRef.current?.setPaused(true);
-      android.closePlayer();
-      return;
-    }
     void engineRef.current?.setPaused(true);
     usePlayerStore.getState().clearMedia();
     void engineRef.current?.getWatchHistory().then((h) => {
@@ -472,14 +480,18 @@ export function App() {
         }
         className={stageWrapperClass}
       >
-        {hasMedia && (isFullscreen || embedMode || isMobileLayout) && !isMini && !isScreenLocked && (
-          <TitleBar
-            visible={!isIdle}
-            isEmbedMode={embedMode}
-            isMobileLayout={isMobileLayout}
-            onBackToHome={handleBack}
-          />
-        )}
+        {PLAYER_CONFIG.showStageTopBar &&
+          hasMedia &&
+          (isFullscreen || embedMode || isMobileLayout) &&
+          !isMini &&
+          !isScreenLocked && (
+            <TitleBar
+              visible={!isIdle}
+              isEmbedMode={embedMode}
+              isMobileLayout={isMobileLayout}
+              onBackToHome={handleBack}
+            />
+          )}
 
         <WebVideoStage
           videoRef={videoRef}

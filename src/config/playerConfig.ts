@@ -9,21 +9,27 @@ export interface YumekoPlayerConfig {
    * Set true to always start in clean embed mode without the home hub.
    */
   embedMode: 'auto' | boolean;
-  /** Show top title bar overlay. */
+  /** Show top title bar on the home page. */
   showTitleBar: boolean;
+  /** Show top title bar overlay inside the video frame (disabled by default for a clean frame). */
+  showStageTopBar: boolean;
+  /** Show quick +30s skip button in bottom control bar. */
+  showQuickForward30: boolean;
+  /** Seconds skipped by the quick forward button. */
+  quickForwardSec: number;
   /** Show quality selector (Auto + resolution tiers). */
   showQualitySelector: boolean;
   /** Show playback speed selector. */
   showSpeedSelector: boolean;
   /** Show Audio/Dub & Subtitles menu. */
   showAudioSubtitles: boolean;
-  /** Show system Picture-in-Picture button where supported. */
+  /** Show system Picture-in-Picture button (disabled by default). */
   showPipButton: boolean;
-  /** Show floating Mini-Player / PiP dock button. */
+  /** Show floating Mini-Player dock button (disabled by default). */
   showMiniPlayerButton: boolean;
-  /** Show Fullscreen toggle button. */
+  /** Show Fullscreen expand/collapse button. */
   showFullscreenButton: boolean;
-  /** Show Screen Lock button in mobile top bar. */
+  /** Show Screen Lock option in Settings. */
   showScreenLock: boolean;
   /** Optional "Stats for Nerds" telemetry overlay (disabled by default). */
   enableStatsForNerds: boolean;
@@ -63,7 +69,7 @@ export interface YumekoPlayerConfig {
   enableSwipeSeek: boolean;
   /** Long-press anywhere on stage for temporary 2.0x speed. */
   enableLongPress2x: boolean;
-  /** Swipe down in inline mode to dock into Mini-Player / Android PiP. */
+  /** Swipe down in inline mode to dock into Mini-Player (disabled by default). */
   enableSwipeDownMini: boolean;
 }
 
@@ -72,11 +78,14 @@ export const DEFAULT_PLAYER_CONFIG: YumekoPlayerConfig = {
   hudAutoHideMs: 3200,
   embedMode: 'auto',
   showTitleBar: true,
+  showStageTopBar: false,
+  showQuickForward30: true,
+  quickForwardSec: 30,
   showQualitySelector: true,
   showSpeedSelector: true,
   showAudioSubtitles: true,
-  showPipButton: true,
-  showMiniPlayerButton: true,
+  showPipButton: false,
+  showMiniPlayerButton: false,
   showFullscreenButton: true,
   showScreenLock: true,
   enableStatsForNerds: false,
@@ -98,7 +107,7 @@ export const DEFAULT_PLAYER_CONFIG: YumekoPlayerConfig = {
   enableSwipeVolume: true,
   enableSwipeSeek: true,
   enableLongPress2x: true,
-  enableSwipeDownMini: true,
+  enableSwipeDownMini: false,
 };
 
 function parseBoolParam(val: string | null): boolean | undefined {
@@ -129,6 +138,12 @@ export function resolvePlayerConfig(
     if (Number.isFinite(seekStep) && seekStep >= 1 && seekStep <= 120) {
       cfg.seekStepSec = Math.round(seekStep);
     }
+
+    const topbar = parseBoolParam(params.get('topbar'));
+    if (topbar !== undefined) cfg.showStageTopBar = topbar;
+
+    const skip30 = parseBoolParam(params.get('skip30'));
+    if (skip30 !== undefined) cfg.showQuickForward30 = skip30;
 
     const gestures = parseBoolParam(params.get('gestures'));
     if (gestures !== undefined) cfg.enableTouchGestures = gestures;
