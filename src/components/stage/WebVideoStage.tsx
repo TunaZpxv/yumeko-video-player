@@ -4,6 +4,8 @@ import {
   Lock,
   Pause,
   Play,
+  RotateCcw,
+  RotateCw,
   Sun,
   Unlock,
   Volume2,
@@ -40,36 +42,16 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 }
 
 const CenterSeekIcon: React.FC<{ dir: 'back' | 'fwd'; seconds: number }> = ({ dir, seconds }) => (
-  <svg viewBox="0 0 36 36" className="h-9 w-9 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]" fill="none">
+  <span className="relative flex items-center justify-center">
     {dir === 'back' ? (
-      <path
-        d="M15 8H9l3.5-3.5M9 8l3.5 3.5M9 8h11a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-2"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <RotateCcw className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.9} />
     ) : (
-      <path
-        d="M21 8h6l-3.5-3.5M27 8l-3.5 3.5M27 8H16a7 7 0 0 0-7 7v6a7 7 0 0 0 7 7h2"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <RotateCw className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.9} />
     )}
-    <text
-      x="18"
-      y="24"
-      textAnchor="middle"
-      fill="currentColor"
-      fontSize="10.5"
-      fontWeight="800"
-      fontFamily="system-ui, sans-serif"
-    >
+    <span className="absolute mt-[1px] text-[9px] font-extrabold leading-none tracking-tighter sm:text-[10px]">
       {seconds}
-    </text>
-  </svg>
+    </span>
+  </span>
 );
 
 export const WebVideoStage: React.FC<WebVideoStageProps> = ({
@@ -469,7 +451,11 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
 
       {/* Center Transport Controls: ↺ 10  |  ▶ / ⏸  |  10 ↻ */}
       {showCenterCluster && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-12 sm:gap-20">
+        <div
+          className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-8 sm:gap-14 ${
+            viewMode === 'inline' ? 'pb-12' : ''
+          }`}
+        >
           {hudVisible && (
             <button
               type="button"
@@ -480,7 +466,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
                 onWakeHud();
                 onSeekRelative(-PLAYER_CONFIG.seekStepSec);
               }}
-              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full text-white/95 transition active:scale-90 hover:bg-black/30"
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition active:scale-90 sm:h-14 sm:w-14"
             >
               <CenterSeekIcon dir="back" seconds={PLAYER_CONFIG.seekStepSec} />
             </button>
@@ -495,12 +481,12 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
               onWakeHud();
               onTogglePlay();
             }}
-            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)] transition active:scale-90"
+            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white shadow-xl ring-1 ring-white/20 backdrop-blur-md transition active:scale-90 sm:h-16 sm:w-16"
           >
             {paused ? (
-              <Play className="ml-1 h-11 w-11 fill-white" />
+              <Play className="ml-0.5 h-7 w-7 fill-white sm:h-8 sm:w-8" />
             ) : (
-              <Pause className="h-11 w-11 fill-white" />
+              <Pause className="h-7 w-7 fill-white sm:h-8 sm:w-8" />
             )}
           </button>
 
@@ -514,7 +500,7 @@ export const WebVideoStage: React.FC<WebVideoStageProps> = ({
                 onWakeHud();
                 onSeekRelative(PLAYER_CONFIG.seekStepSec);
               }}
-              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full text-white/95 transition active:scale-90 hover:bg-black/30"
+              className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition active:scale-90 sm:h-14 sm:w-14"
             >
               <CenterSeekIcon dir="fwd" seconds={PLAYER_CONFIG.seekStepSec} />
             </button>

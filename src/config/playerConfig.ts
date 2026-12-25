@@ -41,6 +41,8 @@ export interface YumekoPlayerConfig {
   // Playback
   /** Automatically begin playback when media loads. */
   autoplay: boolean;
+  /** Start videos muted by default. */
+  startMuted: boolean;
   /** Initial volume percentage (0..150). */
   defaultVolume: number;
   /** Maximum volume boost percentage (100..150). */
@@ -93,6 +95,7 @@ export const DEFAULT_PLAYER_CONFIG: YumekoPlayerConfig = {
   enableShortcutsButton: false,
 
   autoplay: true,
+  startMuted: false,
   defaultVolume: 100,
   maxVolumeBoost: 150,
   defaultSpeed: 1.0,
@@ -133,6 +136,9 @@ export function resolvePlayerConfig(
     }
     const autoplay = parseBoolParam(params.get('autoplay'));
     if (autoplay !== undefined) cfg.autoplay = autoplay;
+
+    const muted = parseBoolParam(params.get('muted'));
+    if (muted !== undefined) cfg.startMuted = muted;
 
     const seekStep = Number(params.get('seekStep'));
     if (Number.isFinite(seekStep) && seekStep >= 1 && seekStep <= 120) {

@@ -169,6 +169,10 @@ export function App() {
       const streamTitle = params.get('vaultTitle') || params.get('title') || 'Video';
       if (streamUrl) {
         await eng.openUrl(streamUrl, streamTitle);
+        if (PLAYER_CONFIG.startMuted && videoRef.current) {
+          videoRef.current.muted = true;
+          usePlayerStore.getState().applyTelemetry({ muted: true });
+        }
         if (!PLAYER_CONFIG.autoplay) {
           await eng.setPaused(true);
         }
