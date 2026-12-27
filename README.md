@@ -6,7 +6,7 @@
   <p><strong>Dark, mobile-first HTML5 Web Video Player — embed on any site in 2 lines via free global CDN.</strong></p>
 
   <p>
-    <img src="./docs/badges/version.svg" alt="Release v2.8.6" height="28" />
+    <img src="./docs/badges/version.svg" alt="Release v2.8.7" height="28" />
     &nbsp;
     <img src="./docs/badges/cdn.svg" alt="CDN SDK 0.97 KB gzip" height="28" />
     &nbsp;
@@ -86,7 +86,7 @@ Drop these lines anywhere in your HTML page:
 
 > **jsDelivr Mirror (identical behavior):**
 > ```html
-> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.6/v2/yumeko-player.min.js"></script>
+> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.7/v2/yumeko-player.min.js"></script>
 > ```
 
 ### 2. Pixeldrain & HLS (`.m3u8`) Links
@@ -193,7 +193,7 @@ Pass any combination of options to `YumekoPlayer.mount(selector, options)`:
 | Endpoint | Purpose | Status |
 | :--- | :--- | :---: |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js` | Primary SDK Loader (GitHub Pages) | **200 OK** |
-| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.6/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
+| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.7/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/embed/index.html` | Hosted Player Frame | **200 OK** |
 
 ---

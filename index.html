@@ -108,19 +108,18 @@
 
     .ambient-glow {
       position: absolute;
-      inset: -18px -22px -26px;
-      border-radius: calc(var(--radius) + 18px);
+      inset: -22px -26px -30px;
+      border-radius: calc(var(--radius) + 20px);
       background:
         radial-gradient(65% 60% at 22% 28%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 72%),
         radial-gradient(55% 65% at 78% 35%, rgba(99, 102, 241, 0.38), transparent 74%),
         radial-gradient(60% 55% at 52% 85%, color-mix(in srgb, var(--accent) 32%, #0f172a), transparent 76%);
-      filter: blur(56px) saturate(145%);
-      opacity: 0.72;
+      filter: blur(64px) saturate(165%);
+      opacity: 0.78;
       z-index: -1;
       pointer-events: none;
       transform: translateZ(0);
-      animation: ambientBreathe 7.5s ease-in-out infinite alternate;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.45s ease, background 0.65s ease;
     }
 
     .ambient-glow.off { opacity: 0; animation: none; }
@@ -198,7 +197,7 @@
   <header class="navbar">
     <a class="brand" href="https://github.com/TunaZpxv/yumeko-video-player" target="_blank" rel="noopener noreferrer">
       <img src="./logo.png" alt="Yumeko Logo" />
-      <span>Yumeko Video Player V2.8.6</span>
+      <span>Yumeko Video Player V2.8.7</span>
     </a>
     <div class="nav-actions">
       <button class="btn btn-ambient-active" id="ambientBtn" type="button">Ambiyans: Açık</button>
@@ -219,7 +218,7 @@
       <article class="video-info">
         <h1 class="video-title" id="displayTitle">Goodbye Earth — Opening Theme (Netflix)</h1>
         <div class="chips">
-          <span class="chip"><span class="chip-dot"></span><span id="sdkBadge">YumekoPlayer CDN v2.8.6</span></span>
+          <span class="chip"><span class="chip-dot"></span><span id="sdkBadge">YumekoPlayer CDN v2.8.7</span></span>
           <span class="chip" id="adSummaryChip">Reklam: Akıllı</span>
           <span class="chip">Ses: Varsayılan Açık</span>
         </div>
@@ -347,6 +346,15 @@
 
     ambientBtn.addEventListener('click', () => setAmbient(ambientGlow.classList.contains('off')));
     optAmbient.addEventListener('change', (e) => setAmbient(e.target.checked));
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.type !== 'yumeko-ambient-colors') return;
+      ambientGlow.style.background =
+        `radial-gradient(65% 65% at 18% 35%, ${d.left}, transparent 72%),` +
+        `radial-gradient(65% 65% at 82% 35%, ${d.right}, transparent 72%),` +
+        `radial-gradient(60% 55% at 50% 25%, ${d.center}, transparent 74%),` +
+        `radial-gradient(70% 55% at 50% 88%, ${d.bottom}, transparent 76%)`;
+    });
     document.getElementById('theaterBtn').addEventListener('click', (e) => {
       const t = layoutEl.classList.toggle('theater');
       e.currentTarget.textContent = t ? 'Normal Görünüm' : 'Sinema Modu';
