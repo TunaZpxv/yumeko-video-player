@@ -35,7 +35,7 @@
 ```html
 <div id="player" style="width: 100%; aspect-ratio: 16 / 9;"></div>
 
-<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-player@v2.5.0/v2/yumeko-player.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
 <script>
   const player = YumekoPlayer.mount('#player', {
     src: 'https://example.com/video.mp4',
@@ -50,7 +50,7 @@
 ```
 
 > **Alternative Direct CDN (GitHub Pages):**  
-> `https://tunazpxv.github.io/yumeko-player/v2/yumeko-player.min.js`
+> `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js`
 
 ### Option 2 — Zero-JS Declarative HTML
 
@@ -63,7 +63,7 @@
   style="width: 100%; aspect-ratio: 16 / 9;"
 ></div>
 
-<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-player@v2.5.0/v2/yumeko-player.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
 ```
 
 ---
