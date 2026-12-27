@@ -6,7 +6,7 @@
   <p><strong>Dark, mobile-first HTML5 Web Video Player — embed on any site in 2 lines via free global CDN.</strong></p>
 
   <p>
-    <img src="./docs/badges/version.svg" alt="Release v2.7.1" height="28" />
+    <img src="./docs/badges/version.svg" alt="Release v2.8.0" height="28" />
     &nbsp;
     <img src="./docs/badges/cdn.svg" alt="CDN SDK 0.97 KB gzip" height="28" />
     &nbsp;
@@ -49,7 +49,8 @@ Built from the ground up for **speed, touch precision, and a clean dark aestheti
 | **Dual Subtitles & Sync** | External `.srt`, `.ass`, `.ssa`, and `.vtt` support with automatic Turkish `Windows-1254` encoding recovery and live `±50ms` sync. |
 | **External Dubbing** | Load separate `.mp3`, `.m4a`, `.aac`, `.wav`, or `.ogg` audio tracks with automatic drift synchronization. |
 | **Quality & Speed Control** | `Auto` + resolution tiers (`1080p`, `720p`, `480p`, `360p`), `0.5x–3.0x` playback speed, aspect ratio (`Contain` / `Cover`), and Screen Lock. |
-| **Multi-Source Link Support** | Plays **Pixeldrain** (`/u/{id}` → direct stream with full Yumeko UI), **YouTube** (with Yumeko's own dark HUD, `+30s`, speed, lock & touch gestures via IFrame API `controls=0`), **Vimeo**, **Dailymotion**, **Streamable**, **HLS (`.m3u8`)** via `hls.js`, and direct `.mp4`/`.webm`/`.m4v`. |
+| **Multi-Source Link Support** | Plays **Pixeldrain** (`/u/{id}` → direct stream with full Yumeko UI), **Vimeo**, **Dailymotion**, **Streamable**, **HLS (`.m3u8`)** via `hls.js`, and direct `.mp4`/`.webm`/`.m4v`. |
+| **Built-in Ad System** | Full Pre-roll, Mid-roll (custom frequency in seconds), and Post-roll video ads with skip delay countdown, skippable/forced mode, max duration cap, and click-through CTA. |
 | **Always Start Muted** | Built-in `startMuted` option (`?muted=1`) for clean silent autoplay across modern browsers. |
 | **Zero Clutter by Default** | No forced overlays, no bloat, and no invasive branding inside your video frame. |
 
@@ -85,31 +86,53 @@ Drop these lines anywhere in your HTML page:
 
 > **jsDelivr Mirror (identical behavior):**
 > ```html
-> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.7.1/v2/yumeko-player.min.js"></script>
+> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.0/v2/yumeko-player.min.js"></script>
 > ```
 
-### 2. Pixeldrain, YouTube & HLS (`.m3u8`) Links
+### 2. Pixeldrain & HLS (`.m3u8`) Links
 
-Just pass the link to `src` — Yumeko automatically resolves Pixeldrain to a direct stream and wraps YouTube in **Yumeko's custom dark player UI**:
+Just pass the link to `src` — Yumeko resolves Pixeldrain directly into the native dark player UI:
 
 ```html
 <script>
-  // Pixeldrain (full native Yumeko player UI, subtitles, dubbing & gestures)
+  // Pixeldrain (full Yumeko UI, subtitles, dubbing, ads & gestures)
   YumekoPlayer.mount('#player', {
     src: 'https://pixeldrain.com/u/AbC123xy',
     startMuted: false
-  });
-
-  // YouTube (custom Yumeko dark controls, +30s, speed, lock & touch gestures)
-  YumekoPlayer.mount('#player', {
-    src: 'https://www.youtube.com/watch?v=abNaYS4Veto',
-    autoplay: false
   });
 
   // HLS Adaptive Stream (.m3u8)
   YumekoPlayer.mount('#player', {
     src: 'https://example.com/live/master.m3u8',
     startMuted: true
+  });
+</script>
+```
+
+### 3. Built-in Ad System (Pre-Roll / Mid-Roll / Post-Roll)
+
+```html
+<script>
+  YumekoPlayer.mount('#player', {
+    src: 'https://pixeldrain.com/u/AbC123xy',
+    ads: {
+      enabled: true,
+      showPreRoll: true,        // Ad before video starts
+      midRollIntervalSec: 300,  // Mid-roll every 5 minutes (0 = off)
+      showPostRoll: false,      // Ad after video finishes
+      skippable: true,          // Allow users to skip (false = mandatory)
+      skipAfterSec: 5,          // Seconds before Skip unlocks
+      maxDurationSec: 30,       // Cap ad length (0 = full clip)
+      ctaLabel: 'Learn More',
+      closeOnClick: true,
+      items: [
+        {
+          src: 'https://example.com/ad1.mp4',
+          title: 'Sponsor',
+          clickUrl: 'https://example.com'
+        }
+      ]
+    }
   });
 </script>
 ```
@@ -170,7 +193,7 @@ Pass any combination of options to `YumekoPlayer.mount(selector, options)`:
 | Endpoint | Purpose | Status |
 | :--- | :--- | :---: |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js` | Primary SDK Loader (GitHub Pages) | **200 OK** |
-| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.7.1/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
+| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.8.0/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/embed/index.html` | Hosted Player Frame | **200 OK** |
 
 ---
