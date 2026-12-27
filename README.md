@@ -6,7 +6,7 @@
   <p><strong>Dark, mobile-first HTML5 Web Video Player — embed on any site in 2 lines via free global CDN.</strong></p>
 
   <p>
-    <img src="./docs/badges/version.svg" alt="Release v2.5.1" height="28" />
+    <img src="./docs/badges/version.svg" alt="Release v2.6.0" height="28" />
     &nbsp;
     <img src="./docs/badges/cdn.svg" alt="CDN SDK 0.97 KB gzip" height="28" />
     &nbsp;
@@ -49,6 +49,7 @@ Built from the ground up for **speed, touch precision, and a clean dark aestheti
 | **Dual Subtitles & Sync** | External `.srt`, `.ass`, `.ssa`, and `.vtt` support with automatic Turkish `Windows-1254` encoding recovery and live `±50ms` sync. |
 | **External Dubbing** | Load separate `.mp3`, `.m4a`, `.aac`, `.wav`, or `.ogg` audio tracks with automatic drift synchronization. |
 | **Quality & Speed Control** | `Auto` + resolution tiers (`1080p`, `720p`, `480p`, `360p`), `0.5x–3.0x` playback speed, aspect ratio (`Contain` / `Cover`), and Screen Lock. |
+| **Multi-Source Link Support** | Plays **YouTube** (`watch`, `youtu.be`, `shorts`, `embed`), **Vimeo**, **Dailymotion**, **Streamable**, **HLS (`.m3u8`)** via `hls.js`, and direct `.mp4`/`.webm`/`.m4v` URLs automatically. |
 | **Always Start Muted** | Built-in `startMuted` option (`?muted=1`) for clean silent autoplay across modern browsers. |
 | **Zero Clutter by Default** | No forced overlays, no bloat, and no invasive branding inside your video frame. |
 
@@ -84,8 +85,28 @@ Drop these lines anywhere in your HTML page:
 
 > **jsDelivr Mirror (identical behavior):**
 > ```html
-> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
+> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.6.0/v2/yumeko-player.min.js"></script>
 > ```
+
+### 2. YouTube / Vimeo / HLS (`.m3u8`) Links
+
+Just pass the link to `src` — Yumeko automatically detects the provider:
+
+```html
+<script>
+  // YouTube (watch, youtu.be, shorts, live, embed)
+  YumekoPlayer.mount('#player', {
+    src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    autoplay: false
+  });
+
+  // HLS Adaptive Stream (.m3u8)
+  YumekoPlayer.mount('#player', {
+    src: 'https://example.com/live/master.m3u8',
+    startMuted: true
+  });
+</script>
+```
 
 ### 2. Zero-JS Declarative HTML
 
@@ -143,7 +164,7 @@ Pass any combination of options to `YumekoPlayer.mount(selector, options)`:
 | Endpoint | Purpose | Status |
 | :--- | :--- | :---: |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js` | Primary SDK Loader (GitHub Pages) | **200 OK** |
-| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
+| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.6.0/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
 | `https://tunazpxv.github.io/yumeko-video-player/v2/embed/index.html` | Hosted Player Frame | **200 OK** |
 
 ---
