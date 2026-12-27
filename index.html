@@ -108,18 +108,18 @@
 
     .ambient-glow {
       position: absolute;
-      inset: -22px -26px -30px;
-      border-radius: calc(var(--radius) + 20px);
+      inset: -42px -48px -50px;
+      border-radius: calc(var(--radius) + 32px);
       background:
         radial-gradient(65% 60% at 22% 28%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 72%),
         radial-gradient(55% 65% at 78% 35%, rgba(99, 102, 241, 0.38), transparent 74%),
         radial-gradient(60% 55% at 52% 85%, color-mix(in srgb, var(--accent) 32%, #0f172a), transparent 76%);
-      filter: blur(64px) saturate(165%);
-      opacity: 0.78;
+      filter: blur(78px) saturate(190%);
+      opacity: 0.9;
       z-index: -1;
       pointer-events: none;
       transform: translateZ(0);
-      transition: opacity 0.45s ease, background 0.65s ease;
+      transition: opacity 0.45s ease, background 0.5s ease;
     }
 
     .ambient-glow.off { opacity: 0; animation: none; }
@@ -197,7 +197,7 @@
   <header class="navbar">
     <a class="brand" href="https://github.com/TunaZpxv/yumeko-video-player" target="_blank" rel="noopener noreferrer">
       <img src="./logo.png" alt="Yumeko Logo" />
-      <span>Yumeko Video Player V2.8.7</span>
+      <span>Yumeko Video Player V2.8.8</span>
     </a>
     <div class="nav-actions">
       <button class="btn btn-ambient-active" id="ambientBtn" type="button">Ambiyans: Açık</button>
@@ -218,7 +218,7 @@
       <article class="video-info">
         <h1 class="video-title" id="displayTitle">Goodbye Earth — Opening Theme (Netflix)</h1>
         <div class="chips">
-          <span class="chip"><span class="chip-dot"></span><span id="sdkBadge">YumekoPlayer CDN v2.8.7</span></span>
+          <span class="chip"><span class="chip-dot"></span><span id="sdkBadge">YumekoPlayer CDN v2.8.8</span></span>
           <span class="chip" id="adSummaryChip">Reklam: Akıllı</span>
           <span class="chip">Ses: Varsayılan Açık</span>
         </div>
@@ -257,6 +257,10 @@
         <div class="field-inline">
           <span>Ambiyans Modu (Demo Glow)</span>
           <input type="checkbox" id="optAmbient" checked />
+        </div>
+        <div class="field-inline">
+          <span>Görüntü İyileştirme (EQ)</span>
+          <input type="checkbox" id="optEq" />
         </div>
         <div class="field-inline">
           <span>Sessiz Başlat (startMuted)</span>
@@ -329,6 +333,7 @@
         seekStepSec: 10,
         showQuickForward30: true,
         enableTouchGestures: true,
+        enableVideoEq: document.getElementById('optEq').checked,
         ads: {
           enabled: sch.enabled,
           showPreRoll: sch.showPreRoll,
