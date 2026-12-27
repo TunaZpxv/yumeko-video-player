@@ -1,41 +1,70 @@
 <div align="center">
-  <img src="logo.png" alt="Yumeko Video Player Logo" width="128" height="128" />
-  <h1>Yumeko Video Player V2</h1>
-  <p><strong>Ultra-fast, mobile-first dark HTML5 Web Video Player — embeddable on any website in 2 lines via free CDN.</strong></p>
+
+  <img src="./logo.png" alt="Yumeko Video Player" width="132" height="132" />
+
+  <h1>Yumeko Video Player</h1>
+  <p><strong>Dark, mobile-first HTML5 Web Video Player — embed on any site in 2 lines via free global CDN.</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/CDN%20SDK-2.4%20KB%20(1%20KB%20gzip)-E50914?style=for-the-badge" alt="CDN Size" />
-    <img src="https://img.shields.io/badge/Mobile--First-Touch%20Gestures-1F1F1F?style=for-the-badge" alt="Mobile First" />
-    <img src="https://img.shields.io/badge/Subtitles-SRT%20%2F%20ASS%20%2F%20VTT-10B981?style=for-the-badge" alt="Subtitles" />
+    <img src="./docs/badges/version.svg" alt="Release v2.5.1" height="28" />
+    &nbsp;
+    <img src="./docs/badges/cdn.svg" alt="CDN SDK 0.97 KB gzip" height="28" />
+    &nbsp;
+    <img src="./docs/badges/mobile.svg" alt="Mobile Touch First" height="28" />
+    &nbsp;
+    <img src="./docs/badges/subtitles.svg" alt="SRT ASS VTT Subtitles" height="28" />
   </p>
+
+  <p>
+    <a href="#quick-start-free-cdn"><strong>Quick Start</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#touch--finger-gestures"><strong>Gestures</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#configuration-api"><strong>Config API</strong></a>
+    &nbsp;•&nbsp;
+    <a href="https://github.com/TunaZpxv/yumeko-secret-videos"><strong>Android App</strong></a>
+  </p>
+
 </div>
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="./docs/preview-landscape.png" alt="Yumeko Video Player Landscape Preview" width="92%" />
+</p>
 
 ---
 
 ## Why Yumeko Video Player?
 
-**Yumeko Video Player V2** brings a distraction-free, dark cinematic UI engineered specifically for both **mobile touch screens** and **desktop browsers**:
+Built from the ground up for **speed, touch precision, and a clean dark aesthetic**—with zero npm dependencies, zero build step, and free global CDN hosting.
 
-- **Tiny 2.4 KB CDN Loader:** Drop a single `<script>` tag on any static site, blog, CMS, or web app—zero npm setup or build tools required.
-- **Full Finger / Touch Gestures:**
-  - **Single Tap:** Toggle controls cleanly.
-  - **Double-Tap Left / Right:** Cumulative `-10s` / `+10s` seek with animated ripple.
-  - **Vertical Swipe (Left / Right):** Smooth screen brightness (`30%–150%`) and volume (`0%–150%` boost).
-  - **Horizontal Swipe:** Live timeline scrubbing.
-  - **Long-Press (350ms):** Temporary `2.0x` speed.
-- **Rich Playback Controls:** Crisp Lucide transport & `+30s` skip icons, quality selector (`Auto` + resolution tiers), playback speed (`0.5x–3.0x`), screen lock, aspect ratio (`Contain` / `Cover`), and `startMuted` support.
-- **Dual Subtitles & External Dubbing:** Load external `.srt`, `.ass`, `.ssa`, `.vtt` subtitles (with `Windows-1254` Turkish recovery and `±50ms` live sync) plus external `.mp3`, `.m4a`, `.aac`, `.wav` audio dub tracks.
+| Feature | Details |
+| :--- | :--- |
+| **Ultra-Light CDN Loader** | Only **`2.19 KB`** minified (**`0.97 KB`** gzipped) — loads instantaneously on any site or WebView. |
+| **Mobile-First Controls** | Generous touch targets, full-width crimson scrubber with visible circular thumb, `+30s` quick skip, and matte `#1F1F1F` bottom-sheet settings. |
+| **Full Finger Gestures** | Left vertical swipe (**Brightness**), right vertical swipe (**Volume**), horizontal swipe (**Live Scrub**), double-tap (**±10s**), long-press (**2.0x**). |
+| **Dual Subtitles & Sync** | External `.srt`, `.ass`, `.ssa`, and `.vtt` support with automatic Turkish `Windows-1254` encoding recovery and live `±50ms` sync. |
+| **External Dubbing** | Load separate `.mp3`, `.m4a`, `.aac`, `.wav`, or `.ogg` audio tracks with automatic drift synchronization. |
+| **Quality & Speed Control** | `Auto` + resolution tiers (`1080p`, `720p`, `480p`, `360p`), `0.5x–3.0x` playback speed, aspect ratio (`Contain` / `Cover`), and Screen Lock. |
+| **Always Start Muted** | Built-in `startMuted` option (`?muted=1`) for clean silent autoplay across modern browsers. |
+| **Zero Clutter by Default** | No forced overlays, no bloat, and no invasive branding inside your video frame. |
 
 ---
 
-## Quick Start (Free CDN `<script>`)
+## Quick Start (Free CDN)
 
-### Option 1 — JavaScript Mount API
+### 1. JavaScript Mount API
+
+Drop these lines anywhere in your HTML page:
 
 ```html
-<div id="player" style="width: 100%; aspect-ratio: 16 / 9;"></div>
+<div id="player" style="width: 100%; aspect-ratio: 16 / 9; background: #000;"></div>
 
-<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
+<!-- GitHub Pages CDN -->
+<script src="https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js"></script>
 <script>
   const player = YumekoPlayer.mount('#player', {
     src: 'https://example.com/video.mp4',
@@ -44,15 +73,21 @@
     startMuted: false,
     autoplay: true,
     seekStepSec: 10,
-    showQuickForward30: true
+    showQuickForward30: true,
+    enableTouchGestures: true
   });
+
+  // Unmount cleanly when needed:
+  // player.destroy();
 </script>
 ```
 
-> **Alternative Direct CDN (GitHub Pages):**  
-> `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js`
+> **jsDelivr Mirror (identical behavior):**
+> ```html
+> <script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
+> ```
 
-### Option 2 — Zero-JS Declarative HTML
+### 2. Zero-JS Declarative HTML
 
 ```html
 <div
@@ -60,40 +95,66 @@
   data-src="https://example.com/video.mp4"
   data-title="My Video"
   data-muted="1"
-  style="width: 100%; aspect-ratio: 16 / 9;"
+  data-accent="#E50914"
+  style="width: 100%; aspect-ratio: 16 / 9; background: #000;"
 ></div>
 
-<script src="https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js"></script>
+<script src="https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js"></script>
 ```
 
 ---
 
-## Configuration Options
+## Touch & Finger Gestures
+
+| Gesture | Action |
+| :--- | :--- |
+| **Single Tap** | Toggle player controls (HUD) cleanly |
+| **Double-Tap Left / Right** | Cumulative `-10s` / `+10s` seek with animated ripple |
+| **Vertical Swipe (Left Half)** | Adjust screen brightness (`30% – 150%`) |
+| **Vertical Swipe (Right Half)** | Adjust volume (`0% – 150%`) |
+| **Horizontal Swipe** | Scrub timeline live with floating timestamp preview |
+| **Long-Press (350ms)** | Temporary `2.0x` playback speed; release to restore |
+| **Screen Lock** | Blocks all accidental taps until explicitly unlocked |
+
+---
+
+## Configuration API
+
+Pass any combination of options to `YumekoPlayer.mount(selector, options)`:
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `src` | `string` | **Required** | Direct `.mp4` / `.webm` / `.m4v` / stream URL |
-| `title` | `string` | `'Video'` | Video title (shown when `showStageTopBar: true`) |
-| `accentColor` | `string` | `'#E50914'` | Primary hex accent color |
-| `autoplay` | `boolean` | `true` | Auto-start playback on load |
-| `startMuted` | `boolean` | `false` | Always start video muted |
+| `src` | `string` | **Required** | Direct `.mp4`, `.webm`, `.m4v`, or stream URL |
+| `title` | `string` | `'Video'` | Video title (displayed when `showStageTopBar: true`) |
+| `accentColor` | `string` | `'#E50914'` | Primary UI accent hex color |
+| `autoplay` | `boolean` | `true` | Automatically begin playback on load |
+| `startMuted` | `boolean` | `false` | Always launch videos muted |
 | `seekStepSec` | `number` | `10` | Double-tap & center seek step in seconds |
-| `showQuickForward30` | `boolean` | `true` | Show quick `+30s` skip button in control bar |
-| `showStageTopBar` | `boolean` | `false` | Show optional top title overlay inside frame |
-| `enableTouchGestures` | `boolean` | `true` | Enable brightness, volume, seek, and 2x gestures |
-| `showScreenLock` | `boolean` | `true` | Enable Screen Lock option in Settings |
-| `embedBaseUrl` | `string` | Auto-detected | Optional custom self-hosted `embed/index.html` URL |
+| `showQuickForward30` | `boolean` | `true` | Show `+30s` skip button in the control bar |
+| `showStageTopBar` | `boolean` | `false` | Show optional top title overlay inside the frame |
+| `enableTouchGestures` | `boolean` | `true` | Master switch for mobile finger gestures |
+| `showScreenLock` | `boolean` | `true` | Show Screen Lock button inside Settings |
+| `embedBaseUrl` | `string` | Auto | Custom self-hosted `embed/index.html` URL |
+
+---
+
+## CDN Endpoints & Live Status
+
+| Endpoint | Purpose | Status |
+| :--- | :--- | :---: |
+| `https://tunazpxv.github.io/yumeko-video-player/v2/yumeko-player.min.js` | Primary SDK Loader (GitHub Pages) | **200 OK** |
+| `https://cdn.jsdelivr.net/gh/TunaZpxv/yumeko-video-player@v2.5.1/v2/yumeko-player.min.js` | Global Edge Mirror (jsDelivr) | **200 OK** |
+| `https://tunazpxv.github.io/yumeko-video-player/v2/embed/index.html` | Hosted Player Frame | **200 OK** |
 
 ---
 
 ## Companion Android App
 
-Looking for an encrypted private video vault on Android powered by Yumeko Video Player?  
-Check out [**Yumeko Secret Videos**](https://github.com/TunaZpxv/yumeko-secret-videos).
+Want a private, **AES-256-GCM encrypted** Android video vault powered by Yumeko Video Player?  
+Check out [**Yumeko Secret Videos**](https://github.com/TunaZpxv/yumeko-secret-videos) — PIN protected, gallery-independent, and supports seamless Portrait & Landscape fullscreen.
 
 ---
 
-## License
-
-Copyright © 2026 **TunaZpxv**. All Rights Reserved.  
-Free to embed on any website via the hosted CDN script.
+<div align="center">
+  <sub>Copyright © 2026 <strong>TunaZpxv</strong>. All Rights Reserved. Free to embed via the hosted CDN script.</sub>
+</div>
